@@ -3,16 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>JXE GLORY — Sign In</title>
+<title>NEPDON GUILD GLORY — Sign In</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:Inter,sans-serif}
-html,body{min-height:100%;background:#0a0a0a;color:#eee}
+html,body{min-height:100%;background:#0a0a0a;color:#eeeeee}
 body{
     background:
-        radial-gradient(ellipse 80% 60% at 20% 0%, rgba(255,184,77,.10), transparent 55%),
-        radial-gradient(ellipse 70% 50% at 80% 100%, rgba(124,255,74,.06), transparent 55%),
+        radial-gradient(ellipse 80% 60% at 20% 0%, rgba(193,193,193,.10), transparent 55%),
+        radial-gradient(ellipse 70% 50% at 80% 100%, rgba(195,195,195,.06), transparent 55%),
         #050505;
     min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
 }
@@ -25,94 +25,94 @@ body{
 .logo-row{display:flex;align-items:center;gap:12px;margin-bottom:26px}
 .logo-box{
     width:52px;height:52px;border-radius:14px;
-    background:linear-gradient(135deg,#ffb84d,#ff8c00);
+    background:linear-gradient(135deg,#c1c1c1,#9e9e9e);
     display:flex;align-items:center;justify-content:center;
-    font-size:24px;color:#000;box-shadow:0 0 30px rgba(255,184,77,.4);
+    font-size:24px;color:#000000;box-shadow:0 0 30px rgba(193,193,193,.4);
 }
-.brand-name{font-family:Orbitron,sans-serif;font-size:20px;font-weight:900;letter-spacing:2px;color:#fff}
-.brand-sub{color:#666;font-size:10px;letter-spacing:2px;text-transform:uppercase;font-weight:700;margin-top:3px}
+.brand-name{font-family:Orbitron,sans-serif;font-size:20px;font-weight:900;letter-spacing:2px;color:#ffffff}
+.brand-sub{color:#666666;font-size:10px;letter-spacing:2px;text-transform:uppercase;font-weight:700;margin-top:3px}
 .tabs{display:flex;gap:6px;padding:4px;border-radius:12px;background:#0a0a0a;border:1px solid #1a1a1a;margin-bottom:20px}
-.tab{flex:1;padding:11px;border:0;background:transparent;color:#666;font-size:12px;font-weight:800;letter-spacing:1.5px;border-radius:9px;cursor:pointer;text-transform:uppercase;transition:.2s}
-.tab.active{color:#000;background:linear-gradient(90deg,#ffb84d,#ff8c00);box-shadow:0 4px 20px rgba(255,184,77,.3)}
+.tab{flex:1;padding:11px;border:0;background:transparent;color:#666666;font-size:12px;font-weight:800;letter-spacing:1.5px;border-radius:9px;cursor:pointer;text-transform:uppercase;transition:.2s}
+.tab.active{color:#000000;background:linear-gradient(90deg,#c1c1c1,#9e9e9e);box-shadow:0 4px 20px rgba(193,193,193,.3)}
 .field{position:relative;margin-bottom:12px}
-.field i{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:#444;font-size:14px}
-.field input{width:100%;padding:14px 16px 14px 42px;border-radius:11px;border:1px solid #1f1f1f;background:#0f0f0f;color:#fff;font-size:14px;outline:none;transition:.2s}
-.field input:focus{border-color:#ffb84d;box-shadow:0 0 0 3px rgba(255,184,77,.1)}
-.btn{width:100%;margin-top:6px;padding:15px;border:0;border-radius:11px;cursor:pointer;font-size:13px;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:#000;background:linear-gradient(90deg,#ffb84d,#ff8c00);box-shadow:0 10px 30px rgba(255,184,77,.25);transition:.2s}
-.btn:hover{transform:translateY(-2px);box-shadow:0 14px 40px rgba(255,184,77,.4)}
-.err{min-height:16px;text-align:center;margin-top:10px;color:#ff4d4d;font-size:12px;font-weight:700}
-.foot{margin-top:22px;padding-top:16px;border-top:1px solid #1a1a1a;text-align:center;color:#444;font-size:10px;letter-spacing:2px;text-transform:uppercase;font-weight:600}
+.field i{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:#444444;font-size:14px}
+.field input{width:100%;padding:14px 16px 14px 42px;border-radius:11px;border:1px solid #1f1f1f;background:#0f0f0f;color:#ffffff;font-size:14px;outline:none;transition:.2s}
+.field input:focus{border-color:#c1c1c1;box-shadow:0 0 0 3px rgba(193,193,193,.1)}
+.btn{width:100%;margin-top:6px;padding:15px;border:0;border-radius:11px;cursor:pointer;font-size:13px;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:#000000;background:linear-gradient(90deg,#c1c1c1,#9e9e9e);box-shadow:0 10px 30px rgba(193,193,193,.25);transition:.2s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 14px 40px rgba(193,193,193,.4)}
+.err{min-height:16px;text-align:center;margin-top:10px;color:#828282;font-size:12px;font-weight:700}
+.foot{margin-top:22px;padding-top:16px;border-top:1px solid #1a1a1a;text-align:center;color:#444444;font-size:10px;letter-spacing:2px;text-transform:uppercase;font-weight:600}
 #confirm-field{display:none}
 /* Smoky black and warm bone sign-in */
-:root{--smoke:#11120d;--olive:#565449;--bone:#d8cfbc;--floral:#fffbf4}
-html,body{background:radial-gradient(ellipse at 12% 8%,rgba(86,84,73,.5),transparent 43%),radial-gradient(ellipse at 92% 92%,rgba(123,130,100,.18),transparent 38%),linear-gradient(145deg,#11120d,#24241e 55%,#171811);color:var(--floral)}
-.card{max-width:430px;padding:38px 34px;border-radius:24px;background:linear-gradient(145deg,rgba(86,84,73,.58),rgba(24,25,19,.9));border:1px solid rgba(216,207,188,.22);box-shadow:0 32px 90px rgba(0,0,0,.48),inset 0 1px rgba(255,255,255,.08);backdrop-filter:blur(22px);animation:loginIn .6s cubic-bezier(.2,.8,.2,1) both}
-.logo-box{background:linear-gradient(135deg,#a0a58a,#d8cfbc);color:#171811;box-shadow:0 10px 30px rgba(160,165,138,.24)}.brand-name{color:#fffbf4}.brand-sub{color:#c2beaf}
-.tabs{background:rgba(17,18,13,.52);border-color:rgba(216,207,188,.17)}.tab{color:#b8b5a9}.tab.active{color:#171811;background:linear-gradient(110deg,#a0a58a,#d8cfbc);box-shadow:0 5px 18px rgba(160,165,138,.2)}
-.field i{color:#aaa797}.field input{background:rgba(17,18,13,.62);border-color:rgba(216,207,188,.2);color:#fffbf4}.field input::placeholder{color:#8e8d82}.field input:focus{border-color:#a0a58a;box-shadow:0 0 0 3px rgba(160,165,138,.13)}
-.btn{color:#171811;background:linear-gradient(110deg,#a0a58a,#d8cfbc);box-shadow:0 10px 28px rgba(160,165,138,.19)}.btn:hover{box-shadow:0 14px 36px rgba(160,165,138,.28)}.foot{border-color:rgba(216,207,188,.16);color:#a9a697}
+:root{--smoke:#111111;--olive:#535353;--bone:#d0d0d0;--floral:#fbfbfb}
+html,body{background:radial-gradient(ellipse at 12% 8%,rgba(83,83,83,.5),transparent 43%),radial-gradient(ellipse at 92% 92%,rgba(124,124,124,.18),transparent 38%),linear-gradient(145deg,#111111,#232323 55%,#171717);color:var(--floral)}
+.card{max-width:430px;padding:38px 34px;border-radius:24px;background:linear-gradient(145deg,rgba(83,83,83,.58),rgba(24,24,24,.9));border:1px solid rgba(208,208,208,.22);box-shadow:0 32px 90px rgba(0,0,0,.48),inset 0 1px rgba(255,255,255,.08);animation:loginIn .6s cubic-bezier(.2,.8,.2,1) both}
+.logo-box{background:linear-gradient(135deg,#a0a0a0,#d0d0d0);color:#171717;box-shadow:0 10px 30px rgba(160,160,160,.24)}.brand-name{color:#fbfbfb}.brand-sub{color:#bdbdbd}
+.tabs{background:rgba(17,17,17,.52);border-color:rgba(208,208,208,.17)}.tab{color:#b5b5b5}.tab.active{color:#171717;background:linear-gradient(110deg,#a0a0a0,#d0d0d0);box-shadow:0 5px 18px rgba(160,160,160,.2)}
+.field i{color:#a6a6a6}.field input{background:rgba(17,17,17,.62);border-color:rgba(208,208,208,.2);color:#fbfbfb}.field input::placeholder{color:#8c8c8c}.field input:focus{border-color:#a0a0a0;box-shadow:0 0 0 3px rgba(160,160,160,.13)}
+.btn{color:#171717;background:linear-gradient(110deg,#a0a0a0,#d0d0d0);box-shadow:0 10px 28px rgba(160,160,160,.19)}.btn:hover{box-shadow:0 14px 36px rgba(160,160,160,.28)}.foot{border-color:rgba(208,208,208,.16);color:#a5a5a5}
 @keyframes loginIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
 @media(max-width:480px){.card{padding:30px 23px;border-radius:21px}}
 /* Shared espresso / olive / emerald / violet palette */
-:root{--olive:#9b8045;--gold:#c9bd7b;--gold-light:#e3d89b;--emerald:#54dda0;--violet:#a887ff;--espresso:#120f0a}
-html,body{background:radial-gradient(ellipse at 13% 5%,rgba(164,143,77,.2),transparent 42%),radial-gradient(ellipse at 87% 90%,rgba(109,70,184,.11),transparent 36%),linear-gradient(145deg,#100d08,#1c160e 55%,#100d08);color:#f3eddc}
-.card{background:linear-gradient(145deg,rgba(48,37,23,.84),rgba(20,16,11,.95));border-color:rgba(229,214,166,.18);box-shadow:0 32px 90px rgba(0,0,0,.52),inset 0 1px rgba(255,248,221,.07);backdrop-filter:blur(24px)}.logo-box{background:linear-gradient(140deg,#49351b,#9b8045 62%,#c9bd7b);color:#fff4d0;box-shadow:0 10px 30px rgba(189,158,82,.2)}.brand-name{color:#f3eddc}.brand-sub{color:#b9ad8c}
-.tabs{background:rgba(12,9,6,.58);border-color:rgba(229,214,166,.15)}.tab{color:#a99d7d}.tab.active{color:#21180d;background:linear-gradient(110deg,#b09a59,#d3c580);box-shadow:0 5px 18px rgba(187,154,76,.2)}.field i{color:#b9ad8c}.field input{background:rgba(12,9,6,.72);border-color:rgba(229,214,166,.16);color:#f3eddc}.field input:focus{border-color:#c9bd7b;box-shadow:0 0 0 3px rgba(201,189,123,.12)}.btn{background:linear-gradient(110deg,#80653b,#b09a59 56%,#d3c580);color:#21180d;box-shadow:0 10px 28px rgba(187,154,76,.18)}.btn:hover{box-shadow:0 14px 36px rgba(187,154,76,.28)}.foot{border-color:rgba(229,214,166,.14);color:#a99d7d}.err{color:#e4a293}
-.logo-box{overflow:hidden;background:#080706}.logo-box img{display:block;width:100%;height:100%;object-fit:contain;padding:1px;background:#080706}
-:root{--legacy-cyan:#4bd8d0;--legacy-blue:#71aaff;--accent-violet:#a887ff}
-html,body{background:radial-gradient(ellipse at 84% 13%,rgba(61,134,219,.12),transparent 32%),radial-gradient(ellipse at 9% 86%,rgba(52,192,181,.08),transparent 30%),radial-gradient(ellipse at 87% 90%,rgba(109,70,184,.11),transparent 36%),radial-gradient(ellipse at 13% 5%,rgba(164,143,77,.2),transparent 42%),linear-gradient(145deg,#100d08,#1c160e 55%,#100d08)}
-.card{border-color:rgba(229,214,166,.18);box-shadow:0 32px 90px rgba(0,0,0,.52),inset 0 1px rgba(255,248,221,.07),0 0 36px rgba(75,216,208,.035)}.logo-box{overflow:hidden;background:#080706}.logo-box img{display:block;width:100%;height:100%;object-fit:contain;padding:1px;background:#080706}
-.tab.active{background:linear-gradient(105deg,#80653b,#b09a59 38%,#c9bd7b 64%,#4dbaa9 100%)}.btn{background:linear-gradient(105deg,#80653b 0%,#b09a59 32%,#c9bd7b 58%,#4dbaa9 82%,#71aaff 100%);box-shadow:0 10px 28px rgba(187,154,76,.18),0 0 24px rgba(75,216,208,.07)}.field input:focus{border-color:#4bd8d0;box-shadow:0 0 0 3px rgba(75,216,208,.12)}.logo-box{box-shadow:0 10px 30px rgba(189,158,82,.2),0 0 22px rgba(168,135,255,.09)}.foot{border-color:rgba(75,216,208,.14)}
-:root{--bg:#11120d;--panel:#24241e;--olive:#565449;--bone:#d8cfbc;--floral:#fffbf4;--line:rgba(216,207,188,.2)}
-html,body{background:radial-gradient(ellipse at 14% 6%,rgba(86,84,73,.34),transparent 42%),radial-gradient(ellipse at 90% 90%,rgba(216,207,188,.08),transparent 34%),linear-gradient(145deg,#11120d,#1b1c16 56%,#11120d);color:#fffbf4}
-.card{background:linear-gradient(145deg,rgba(86,84,73,.38),rgba(25,26,20,.96));border-color:rgba(216,207,188,.2);box-shadow:0 32px 90px rgba(0,0,0,.52),inset 0 1px rgba(255,251,244,.06)}.logo-box{background:#11120d;box-shadow:0 10px 30px rgba(216,207,188,.13)}.logo-box img{object-fit:cover;object-position:center 48%;padding:0;transform:scale(1.06)}.brand-name{color:#fffbf4}.brand-sub,.foot{color:#c4c0b3}.tabs{background:rgba(17,18,13,.65);border-color:rgba(216,207,188,.18)}.tab{color:#aaa99f}.tab.active{color:#11120d;background:linear-gradient(135deg,#d8cfbc,#fffbf4);box-shadow:0 5px 18px rgba(216,207,188,.17)}.field i{color:#c4c0b3}.field input{background:rgba(17,18,13,.82);border-color:rgba(216,207,188,.2);color:#fffbf4}.field input:focus{border-color:#d8cfbc;box-shadow:0 0 0 3px rgba(216,207,188,.12)}.btn{background:linear-gradient(135deg,#d8cfbc,#fffbf4);color:#11120d;box-shadow:0 10px 28px rgba(216,207,188,.18)}.btn:hover{box-shadow:0 14px 36px rgba(216,207,188,.25)}.foot{border-color:rgba(216,207,188,.16)}
+:root{--olive:#818181;--gold:#b9b9b9;--gold-light:#d4d4d4;--emerald:#adadad;--violet:#9f9f9f;--espresso:#0f0f0f}
+html,body{background:radial-gradient(ellipse at 13% 5%,rgba(142,142,142,.2),transparent 42%),radial-gradient(ellipse at 87% 90%,rgba(95,95,95,.11),transparent 36%),linear-gradient(145deg,#0d0d0d,#171717 55%,#0d0d0d);color:#ededed}
+.card{background:linear-gradient(145deg,rgba(39,39,39,.84),rgba(17,17,17,.95));border-color:rgba(213,213,213,.18);box-shadow:0 32px 90px rgba(0,0,0,.52),inset 0 1px rgba(247,247,247,.07);}.logo-box{background:linear-gradient(140deg,#383838,#818181 62%,#b9b9b9);color:#f3f3f3;box-shadow:0 10px 30px rgba(159,159,159,.2)}.brand-name{color:#ededed}.brand-sub{color:#adadad}
+.tabs{background:rgba(10,10,10,.58);border-color:rgba(213,213,213,.15)}.tab{color:#9d9d9d}.tab.active{color:#191919;background:linear-gradient(110deg,#999999,#c1c1c1);box-shadow:0 5px 18px rgba(155,155,155,.2)}.field i{color:#adadad}.field input{background:rgba(10,10,10,.72);border-color:rgba(213,213,213,.16);color:#ededed}.field input:focus{border-color:#b9b9b9;box-shadow:0 0 0 3px rgba(185,185,185,.12)}.btn{background:linear-gradient(110deg,#686868,#999999 56%,#c1c1c1);color:#191919;box-shadow:0 10px 28px rgba(155,155,155,.18)}.btn:hover{box-shadow:0 14px 36px rgba(155,155,155,.28)}.foot{border-color:rgba(213,213,213,.14);color:#9d9d9d}.err{color:#b4b4b4}
+.logo-box{overflow:hidden;background:#070707}.logo-box img{display:block;width:100%;height:100%;object-fit:contain;padding:1px;background:#070707}
+:root{--legacy-cyan:#adadad;--legacy-blue:#a3a3a3;--accent-violet:#9f9f9f}
+html,body{background:radial-gradient(ellipse at 84% 13%,rgba(122,122,122,.12),transparent 32%),radial-gradient(ellipse at 9% 86%,rgba(149,149,149,.08),transparent 30%),radial-gradient(ellipse at 87% 90%,rgba(95,95,95,.11),transparent 36%),radial-gradient(ellipse at 13% 5%,rgba(142,142,142,.2),transparent 42%),linear-gradient(145deg,#0d0d0d,#171717 55%,#0d0d0d)}
+.card{border-color:rgba(213,213,213,.18);box-shadow:0 32px 90px rgba(0,0,0,.52),inset 0 1px rgba(247,247,247,.07),0 0 36px rgba(173,173,173,.035)}.logo-box{overflow:hidden;background:#070707}.logo-box img{display:block;width:100%;height:100%;object-fit:contain;padding:1px;background:#070707}
+.tab.active{background:linear-gradient(105deg,#686868,#999999 38%,#b9b9b9 64%,#979797 100%)}.btn{background:linear-gradient(105deg,#686868 0%,#999999 32%,#b9b9b9 58%,#979797 82%,#a3a3a3 100%);box-shadow:0 10px 28px rgba(155,155,155,.18),0 0 24px rgba(173,173,173,.07)}.field input:focus{border-color:#adadad;box-shadow:0 0 0 3px rgba(173,173,173,.12)}.logo-box{box-shadow:0 10px 30px rgba(159,159,159,.2),0 0 22px rgba(159,159,159,.09)}.foot{border-color:rgba(173,173,173,.14)}
+:root{--bg:#111111;--panel:#232323;--olive:#535353;--bone:#d0d0d0;--floral:#fbfbfb;--line:rgba(208,208,208,.2)}
+html,body{background:radial-gradient(ellipse at 14% 6%,rgba(83,83,83,.34),transparent 42%),radial-gradient(ellipse at 90% 90%,rgba(208,208,208,.08),transparent 34%),linear-gradient(145deg,#111111,#1b1b1b 56%,#111111);color:#fbfbfb}
+.card{background:linear-gradient(145deg,rgba(83,83,83,.38),rgba(25,25,25,.96));border-color:rgba(208,208,208,.2);box-shadow:0 32px 90px rgba(0,0,0,.52),inset 0 1px rgba(251,251,251,.06)}.logo-box{background:#111111;box-shadow:0 10px 30px rgba(208,208,208,.13)}.logo-box img{object-fit:cover;object-position:center 48%;padding:0;transform:scale(1.06)}.brand-name{color:#fbfbfb}.brand-sub,.foot{color:#c0c0c0}.tabs{background:rgba(17,17,17,.65);border-color:rgba(208,208,208,.18)}.tab{color:#a8a8a8}.tab.active{color:#111111;background:linear-gradient(135deg,#d0d0d0,#fbfbfb);box-shadow:0 5px 18px rgba(208,208,208,.17)}.field i{color:#c0c0c0}.field input{background:rgba(17,17,17,.82);border-color:rgba(208,208,208,.2);color:#fbfbfb}.field input:focus{border-color:#d0d0d0;box-shadow:0 0 0 3px rgba(208,208,208,.12)}.btn{background:linear-gradient(135deg,#d0d0d0,#fbfbfb);color:#111111;box-shadow:0 10px 28px rgba(208,208,208,.18)}.btn:hover{box-shadow:0 14px 36px rgba(208,208,208,.25)}.foot{border-color:rgba(208,208,208,.16)}
 /* Unified smoky glass button finish */
 button, input[type="button"], input[type="submit"] {
-  background: linear-gradient(135deg, rgba(216,207,188,.13), rgba(86,84,73,.34)) !important;
-  color: #fffbf4;
-  border: 1px solid rgba(255,251,244,.22) !important;
-  box-shadow: inset 0 1px 0 rgba(255,251,244,.12), 0 8px 22px rgba(0,0,0,.18);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  background: linear-gradient(135deg, rgba(208,208,208,.13), rgba(83,83,83,.34)) !important;
+  color: #fbfbfb;
+  border: 1px solid rgba(251,251,251,.22) !important;
+  box-shadow: inset 0 1px 0 rgba(251,251,251,.12), 0 8px 22px rgba(0,0,0,.18);
+  
+  
   transition: transform .22s ease, background .22s ease, border-color .22s ease, box-shadow .22s ease;
 }
 button:hover:not(:disabled), input[type="button"]:hover, input[type="submit"]:hover {
-  background: linear-gradient(135deg, rgba(255,251,244,.2), rgba(216,207,188,.16)) !important;
-  border-color: rgba(255,251,244,.43) !important;
-  box-shadow: inset 0 1px 0 rgba(255,251,244,.2), 0 10px 28px rgba(216,207,188,.12);
+  background: linear-gradient(135deg, rgba(251,251,251,.2), rgba(208,208,208,.16)) !important;
+  border-color: rgba(251,251,251,.43) !important;
+  box-shadow: inset 0 1px 0 rgba(251,251,251,.2), 0 10px 28px rgba(208,208,208,.12);
   transform: translateY(-1px);
 }
 button:active:not(:disabled), input[type="button"]:active, input[type="submit"]:active { transform: translateY(0) scale(.98); }
 button:disabled { opacity: .55; cursor: not-allowed; }
 .btn-gold, .lg-btn, .launch-btn, .btn-restart, .notice-btn, .btn.primary {
-  background: linear-gradient(135deg, rgba(255,251,244,.9), rgba(216,207,188,.72)) !important;
-  color: #171811 !important;
-  border-color: rgba(255,251,244,.72) !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.72), 0 9px 26px rgba(216,207,188,.17);
+  background: linear-gradient(135deg, rgba(251,251,251,.9), rgba(208,208,208,.72)) !important;
+  color: #171717 !important;
+  border-color: rgba(251,251,251,.72) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.72), 0 9px 26px rgba(208,208,208,.17);
 }
 .btn-violet, .btn-stop, .btn-squad, .nav-btn, .tab, .copy, .copy-small, .password-toggle, .btn-act, .btn-details, .btn-delete, .btn-danger, .btn.danger {
-  background: linear-gradient(135deg, rgba(86,84,73,.46), rgba(17,18,13,.62)) !important;
-  color: #fffbf4;
+  background: linear-gradient(135deg, rgba(83,83,83,.46), rgba(17,17,17,.62)) !important;
+  color: #fbfbfb;
 }
-.btn-delete, .btn-danger, .btn.danger { border-color: rgba(187,129,116,.38) !important; color: #e8b2a5; }
+.btn-delete, .btn-danger, .btn.danger { border-color: rgba(145,145,145,.38) !important; color: #c1c1c1; }
 /* Clear, high-contrast login controls */
-.tabs{gap:8px;padding:5px;background:rgba(12,12,10,.9);border:1px solid rgba(216,207,188,.3);box-shadow:inset 0 1px 5px rgba(0,0,0,.5)}
-.tabs .tab{min-height:42px;border-radius:9px!important;background:rgba(86,84,73,.24)!important;border:1px solid rgba(216,207,188,.32)!important;color:#e7e1d5!important;box-shadow:none!important;letter-spacing:1.2px;font-size:11px}
-.tabs .tab:hover{background:rgba(216,207,188,.14)!important;border-color:rgba(255,251,244,.55)!important;color:#fffbf4!important;transform:translateY(-1px)}
-.tabs .tab.active{background:linear-gradient(135deg,#fffbf4,#d8cfbc)!important;border-color:#fffbf4!important;color:#171811!important;box-shadow:0 4px 16px rgba(216,207,188,.24),inset 0 1px rgba(255,255,255,.8)!important}
-form .btn#submit-btn{min-height:50px;margin-top:12px;border:1px solid rgba(255,251,244,.86)!important;border-radius:12px;background:linear-gradient(135deg,#fffbf4 0%,#d8cfbc 58%,#c3b99f 100%)!important;color:#171811!important;font-size:13px;font-weight:900;letter-spacing:1.5px;box-shadow:0 10px 26px rgba(216,207,188,.2),inset 0 1px rgba(255,255,255,.9)!important}
-form .btn#submit-btn:hover{background:linear-gradient(135deg,#fff 0%,#e6dfd0 58%,#d8cfbc 100%)!important;box-shadow:0 13px 32px rgba(216,207,188,.3),inset 0 1px rgba(255,255,255,.95)!important;transform:translateY(-2px)}
+.tabs{gap:8px;padding:5px;background:rgba(12,12,12,.9);border:1px solid rgba(208,208,208,.3);box-shadow:inset 0 1px 5px rgba(0,0,0,.5)}
+.tabs .tab{min-height:42px;border-radius:9px!important;background:rgba(83,83,83,.24)!important;border:1px solid rgba(208,208,208,.32)!important;color:#e1e1e1!important;box-shadow:none!important;letter-spacing:1.2px;font-size:11px}
+.tabs .tab:hover{background:rgba(208,208,208,.14)!important;border-color:rgba(251,251,251,.55)!important;color:#fbfbfb!important;transform:translateY(-1px)}
+.tabs .tab.active{background:linear-gradient(135deg,#fbfbfb,#d0d0d0)!important;border-color:#fbfbfb!important;color:#171717!important;box-shadow:0 4px 16px rgba(208,208,208,.24),inset 0 1px rgba(255,255,255,.8)!important}
+form .btn#submit-btn{min-height:50px;margin-top:12px;border:1px solid rgba(251,251,251,.86)!important;border-radius:12px;background:linear-gradient(135deg,#fbfbfb 0%,#d0d0d0 58%,#b9b9b9 100%)!important;color:#171717!important;font-size:13px;font-weight:900;letter-spacing:1.5px;box-shadow:0 10px 26px rgba(208,208,208,.2),inset 0 1px rgba(255,255,255,.9)!important}
+form .btn#submit-btn:hover{background:linear-gradient(135deg,#ffffff 0%,#dfdfdf 58%,#d0d0d0 100%)!important;box-shadow:0 13px 32px rgba(208,208,208,.3),inset 0 1px rgba(255,255,255,.95)!important;transform:translateY(-2px)}
 form .btn#submit-btn i{margin-right:7px}
 /* Brighter, lively smoky-olive login theme */
-body{background:radial-gradient(ellipse at 18% 10%,rgba(154,150,131,.34),transparent 42%),radial-gradient(ellipse at 84% 82%,rgba(216,207,188,.16),transparent 35%),radial-gradient(ellipse at 68% 8%,rgba(192,198,166,.12),transparent 28%),linear-gradient(145deg,#171811,#292a22 52%,#171811);background-size:150% 150%;animation:loginGlow 18s ease-in-out infinite alternate}
-body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,rgba(216,207,188,.08),transparent 55%);animation:loginHalo 8s ease-in-out infinite alternate}
-.card{background:linear-gradient(145deg,rgba(86,84,73,.67),rgba(32,33,26,.94));border-color:rgba(255,251,244,.3);box-shadow:0 32px 90px rgba(0,0,0,.42),inset 0 1px rgba(255,251,244,.13),0 0 42px rgba(216,207,188,.07)}
-.logo-box{border:1px solid rgba(255,251,244,.42);box-shadow:0 0 25px rgba(216,207,188,.2)}
-.field input{background:rgba(17,18,13,.74);border-color:rgba(216,207,188,.32)}.field input:focus{border-color:#fffbf4;box-shadow:0 0 0 3px rgba(216,207,188,.2),0 0 18px rgba(216,207,188,.1)}
-.foot{color:#d8cfbc;border-color:rgba(255,251,244,.2)}
+body{background:radial-gradient(ellipse at 18% 10%,rgba(149,149,149,.34),transparent 42%),radial-gradient(ellipse at 84% 82%,rgba(208,208,208,.16),transparent 35%),radial-gradient(ellipse at 68% 8%,rgba(193,193,193,.12),transparent 28%),linear-gradient(145deg,#171717,#292929 52%,#171717);background-size:150% 150%;animation:loginGlow 18s ease-in-out infinite alternate}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,rgba(208,208,208,.08),transparent 55%);animation:loginHalo 8s ease-in-out infinite alternate}
+.card{background:linear-gradient(145deg,rgba(83,83,83,.67),rgba(32,32,32,.94));border-color:rgba(251,251,251,.3);box-shadow:0 32px 90px rgba(0,0,0,.42),inset 0 1px rgba(251,251,251,.13),0 0 42px rgba(208,208,208,.07)}
+.logo-box{border:1px solid rgba(251,251,251,.42);box-shadow:0 0 25px rgba(208,208,208,.2)}
+.field input{background:rgba(17,17,17,.74);border-color:rgba(208,208,208,.32)}.field input:focus{border-color:#fbfbfb;box-shadow:0 0 0 3px rgba(208,208,208,.2),0 0 18px rgba(208,208,208,.1)}
+.foot{color:#d0d0d0;border-color:rgba(251,251,251,.2)}
 @keyframes loginGlow{from{background-position:0% 0%}to{background-position:100% 100%}}@keyframes loginHalo{from{opacity:.45;transform:scale(.96)}to{opacity:1;transform:scale(1.04)}}
 /* Smoky-black card surfaces */
-.card{background:linear-gradient(145deg,#24241e 0%,#171811 54%,#11120d 100%)!important;border-color:rgba(216,207,188,.3);box-shadow:0 32px 90px rgba(0,0,0,.58),inset 0 1px rgba(255,251,244,.11),0 0 34px rgba(216,207,188,.045)}
+.card{background:linear-gradient(145deg,#232323 0%,#171717 54%,#111111 100%)!important;border-color:rgba(208,208,208,.3);box-shadow:0 32px 90px rgba(0,0,0,.58),inset 0 1px rgba(251,251,251,.11),0 0 34px rgba(208,208,208,.045)}
 /* Mobile login layout */
 @media(max-width:600px){
   body{min-height:100svh;padding: max(18px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom))}
@@ -125,13 +125,213 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   .foot{margin-top:19px;padding-top:14px;font-size:9px;letter-spacing:1.15px}
 }
 </style>
+
+<style id="nepdon-theme">
+:root{--bg:#000000;--card:#0c0c0c;--line:#262626;--line2:#333333;--gold:#ffffff;--gold2:#e5e5e5;--violet:#ffffff;--pink:#cfcfcf;--green:#ffffff;--red:#979797;--text:#f5f5f5;--dim:#a3a3a3;--muted:#737373}
+html,body{background:#000000!important;background-image:none!important;color:#f5f5f5!important}
+body::before,body::after{display:none!important}
+.topbar,.stat-box,.card,.login-card,.lg-field input,.field input,.field textarea,.field select,input,select,textarea,.row,.toast,.modal,.notice-modal,.launch-modal-box,.jxe-pop-card,.jxe-confirm-card,.glory-chart-card,.buy-banner,.avatar-menu{background:#0c0c0c!important;border-color:#262626!important;color:#f5f5f5!important;box-shadow:none!important}
+.btn-gold,.btn-violet,.lg-btn,.tb-ic,.lg-ic,.logo,.gi-av{background:#ffffff!important;color:#000000!important;border-color:#ffffff!important;box-shadow:none!important}
+.btn-gold,.btn-violet,.lg-btn{border:0!important}
+.lg-title,.tb-name,.brand h1,.gi-name,.card-title,.user-name,.jxe-pop-tt,.pop-title{color:#ffffff!important}
+.tb-name span,.row-code,.user-cred,.stat-box .val,.gold,.val{color:#ffffff!important}
+.tb-sub,.lg-sub,.card-ic,.user-meta,.jxe-pop-ey,.jxe-pop-msg{color:#a3a3a3!important}
+.btn,.adm-sm,.copy,.jxe-pop-btn.cancel{background:#111111!important;border-color:#333333!important;color:#f5f5f5!important}
+.btn:hover,.adm-sm:hover,.copy:hover{border-color:#ffffff!important;color:#ffffff!important}
+.jxe-pop-btn.ok{background:#ffffff!important;color:#000000!important;border:0!important}
+.jxe-pop-ic{background:#161616!important;border-color:#333333!important;color:#ffffff!important}
+*:focus-visible{outline-color:#ffffff!important}
+</style>
+
+<style id="nepdon-perf">
+*,*::before,*::after{transition-duration:.15s!important}
+*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;text-shadow:none!important}
+</style>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.4/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.4/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.4/firebase-analytics-compat.js"></script>
+<script>
+// NEPDON GUILD GLORY — Firebase (nepdonmod)
+window.firebaseConfig = {
+  apiKey: "AIzaSyCDfeb57uijRS4asH0Q_igPCsAXun5TFOw",
+  authDomain: "nepdonmod.firebaseapp.com",
+  databaseURL: "https://nepdonmod-default-rtdb.firebaseio.com",
+  projectId: "nepdonmod",
+  storageBucket: "nepdonmod.firebasestorage.app",
+  messagingSenderId: "991217783038",
+  appId: "1:991217783038:web:c4d31f26d9844a47f7d5af",
+  measurementId: "G-BF048NS6JL"
+};
+window.fbApp = firebase.initializeApp(window.firebaseConfig);
+window.fbDb = firebase.database();
+try { if (firebase.analytics.isSupported && location.protocol.startsWith("http")) window.fbAnalytics = firebase.analytics(window.fbApp); } catch (e) {}
+</script>
+<script id="nepdon-backend">
+(function(){
+const ADMIN_HASH = "c89cfc97a6b1170f370fc29aa431861e7b3ec47105f1259adad07d68a3c83847";
+const origFetch = window.fetch.bind(window);
+const db = () => window.fbDb;
+const S = {
+  get(){ try{ return JSON.parse(localStorage.getItem("nep_session")||"null"); }catch(e){ return null; } },
+  set(v){ localStorage.setItem("nep_session", JSON.stringify(v)); },
+  clear(){ localStorage.removeItem("nep_session"); }
+};
+const sha = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map(x=>x.toString(16).padStart(2,"0")).join("");
+const val = async p => (await db().ref(p).once("value")).val();
+const put = (p,v) => db().ref(p).set(v);
+const del = p => db().ref(p).remove();
+const now = () => Math.floor(Date.now()/1000);
+const rndCode = () => "NEP-" + (100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000);
+const NEED_BOT = "This needs the bot server, not Firebase. Not wired yet.";
+const toList = o => o ? Object.entries(o).map(([k,v])=>({id:k,...v})) : [];
+const validName = n => /^[a-z0-9_]{3,20}$/.test(n);
+
+async function requireUser(sess){
+  if(!sess || !sess.username) throw new Error("Not logged in");
+  const u = await val("users/"+sess.username);
+  if(!u) throw new Error("Not logged in");
+  return {name:sess.username, u};
+}
+function requireAdmin(sess){ if(!sess || !sess.admin) throw new Error("Unauthorized"); }
+
+async function route(path, b, q, sess){
+  switch(path){
+    case "/api/auth/register": {
+      const n = String(b.username||"").trim().toLowerCase(), p = String(b.password||"").trim();
+      if(!validName(n)) throw new Error("Username 3-20 chars, a-z 0-9 _");
+      if(p.length < 4) throw new Error("Password min 4 chars");
+      if(await val("users/"+n)) throw new Error("Username taken");
+      await put("users/"+n, {password_hash: await sha(p), credits:0, created: now()});
+      return {ok:true, username:n};
+    }
+    case "/api/auth/login": {
+      const n = String(b.username||"").trim().toLowerCase();
+      const u = await val("users/"+n);
+      if(!u) throw new Error("User not found");
+      if(u.password_hash !== await sha(String(b.password||"").trim())) throw new Error("Wrong password");
+      S.set({username:n}); return {ok:true, username:n};
+    }
+    case "/api/auth/logout": S.clear(); return {ok:true};
+    case "/api/auth/me": {
+      if(sess && sess.admin) return {ok:true, is_admin:true, username:"admin", credits:0};
+      const {name,u} = await requireUser(sess);
+      return {ok:true, is_admin:false, username:name, credits:u.credits||0};
+    }
+    case "/api/admin/login": {
+      if(await sha(String(b.password||"")) !== ADMIN_HASH) throw new Error("Wrong password");
+      S.set({admin:true}); return {ok:true};
+    }
+    case "/api/admin/stats": {
+      requireAdmin(sess);
+      const users = (await val("users")) || {}, coupons = (await val("coupons")) || {};
+      const total_credits = Object.values(users).reduce((a,u)=>a+(u.credits||0),0);
+      return {ok:true, total_users:Object.keys(users).length, total_credits, total_coupons:Object.keys(coupons).length, online_bots:0, total_bots:0, active_matches:0, total_glory:0};
+    }
+    case "/api/admin/users": {
+      requireAdmin(sess);
+      const users = (await val("users")) || {}, hist = toList(await val("history"));
+      return {ok:true, users: Object.entries(users).map(([k,u])=>({username:k, credits:u.credits||0, guilds: hist.filter(h=>h.username===k)}))};
+    }
+    case "/api/admin/user/action": {
+      requireAdmin(sess);
+      const n = String(b.username||"").trim().toLowerCase();
+      if(b.action === "create_user"){
+        if(!validName(n)) throw new Error("Username 3-20 chars, a-z 0-9 _");
+        if(await val("users/"+n)) throw new Error("Username taken");
+        await put("users/"+n, {password_hash: await sha(String(b.password)), credits: parseInt(b.credits||0,10)||0, created: now()});
+        return {ok:true, username:n};
+      }
+      if(b.action === "reset_password"){
+        const u = await val("users/"+n); if(!u) throw new Error("No such user");
+        await db().ref("users/"+n+"/password_hash").set(await sha(String(b.password))); return {ok:true};
+      }
+      if(b.action === "delete_user"){ await del("users/"+n); return {ok:true}; }
+      throw new Error("Unknown action");
+    }
+    case "/api/admin/credits/add": {
+      requireAdmin(sess);
+      const n = String(b.username||"").trim().toLowerCase();
+      const u = await val("users/"+n); if(!u) throw new Error("No such user");
+      const nb = (u.credits||0) + (parseInt(b.amount,10)||0);
+      await db().ref("users/"+n+"/credits").set(nb); return {ok:true, new_balance:nb};
+    }
+    case "/api/admin/coupon/create": {
+      requireAdmin(sess);
+      const cnt = Math.min(Math.max(parseInt(b.count||1,10),1),100), cr = parseInt(b.credits||0,10)||0;
+      const codes = [];
+      for(let i=0;i<cnt;i++){ let c; do{ c = rndCode(); }while(await val("coupons/"+c)); codes.push(c); await put("coupons/"+c, {credits:cr, used_by:null, created:now()}); }
+      return {ok:true, codes};
+    }
+    case "/api/admin/coupons": { requireAdmin(sess); return {ok:true, coupons: toList(await val("coupons"))}; }
+    case "/api/admin/coupon/delete": {
+      requireAdmin(sess);
+      if(b.mode === "used"){
+        const all = (await val("coupons")) || {};
+        await Promise.all(Object.entries(all).filter(([,c])=>c.used_by).map(([k])=>del("coupons/"+k)));
+        return {ok:true};
+      }
+      await del("coupons/"+b.code); return {ok:true};
+    }
+    case "/api/admin/notices":
+    case "/api/notices": { if(path==="/api/admin/notices") requireAdmin(sess); return {ok:true, notices: toList(await val("notices")).sort((a,b)=>(b.created||0)-(a.created||0))}; }
+    case "/api/admin/notice/create": {
+      requireAdmin(sess);
+      await db().ref("notices").push({title:String(b.title||""), message:String(b.message||""), created:now()}); return {ok:true};
+    }
+    case "/api/admin/notice/dismiss": { requireAdmin(sess); await del("notices/"+b.id); return {ok:true}; }
+    case "/api/admin/settings": {
+      requireAdmin(sess);
+      const def = {max_concurrent_matches:0, match_idle_timeout:22, match_search_timeout:45, token_cache_ttl:21600};
+      if(!b || !Object.keys(b).length) return {ok:true, ...def, ...((await val("settings"))||{})};
+      await put("settings", {...def, ...b}); return {ok:true};
+    }
+    case "/api/admin/history": { requireAdmin(sess); return {ok:true, history: toList(await val("history")).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,200)}; }
+    case "/api/user/history": {
+      const {name} = await requireUser(sess);
+      return {ok:true, history: toList(await val("history")).filter(h=>h.username===name).sort((a,b)=>(b.at||0)-(a.at||0))};
+    }
+    case "/api/user/redeem": {
+      const {name,u} = await requireUser(sess);
+      const code = String(b.code||"").trim().toUpperCase();
+      const c = await val("coupons/"+code);
+      if(!c || c.used_by) throw new Error("Invalid or used code");
+      const nb = (u.credits||0) + (c.credits||0);
+      await db().ref("users/"+name+"/credits").set(nb);
+      await db().ref("coupons/"+code).update({used_by:name, used_at:now()});
+      return {ok:true, credits_added:c.credits||0, new_balance:nb};
+    }
+    case "/api/user/change_password": {
+      const {name,u} = await requireUser(sess);
+      if(u.password_hash !== await sha(String(b.old_password||""))) throw new Error("Old password wrong");
+      if(String(b.new_password||"").length < 4) throw new Error("New password min 4 chars");
+      await db().ref("users/"+name+"/password_hash").set(await sha(String(b.new_password))); return {ok:true};
+    }
+    case "/api/stats": return {ok:true, accounts:[], logs:[]};
+    case "/api/teams": return {ok:true, teams:[]};
+    default: throw new Error(NEED_BOT);
+  }
+}
+
+window.fetch = async function(input, opts){
+  opts = opts || {};
+  const url = typeof input === "string" ? input : input.url;
+  if(!url || !url.startsWith("/api/")) return origFetch(input, opts);
+  const [path, qs] = url.split("?");
+  let out;
+  try{ out = await route(path, (()=>{try{return JSON.parse(opts.body||"{}")}catch(e){return {}}})(), new URLSearchParams(qs||""), S.get()); }
+  catch(e){ out = {ok:false, error: e.message || String(e)}; }
+  return new Response(JSON.stringify(out), {status:200, headers:{"Content-Type":"application/json"}});
+};
+})();
+</script>
 </head>
 <body>
 <div class="card">
     <div class="logo-row">
         <div class="logo-box"><img src="../assets/guild-emblem.png" alt=""></div>
         <div>
-            <div class="brand-name">JXE GLORY</div>
+            <div class="brand-name">NEPDON GUILD GLORY</div>
             <div class="brand-sub">Bot Control Panel</div>
         </div>
     </div>
@@ -157,7 +357,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
         </button>
     </form>
 
-    <div class="foot">JXE BR RANK GLORY SYSTEM</div>
+    <div class="foot">NEPDON GUILD BR RANK GLORY SYSTEM</div>
 </div>
 
 <script>
