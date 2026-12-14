@@ -1,16 +1,501 @@
-# -*- coding: utf-8 -*-
-# guest_generator.py — Protected. Do not edit manually.
-import base64 as _b64, zlib as _zl, types as _types, sys as _sys
+from flask import Flask, request, jsonify
+import os
+import time
+import random
+import hashlib
+import hmac
+import json
+import threading
+import requests
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from Crypto.Cipher import AES
+from Crypto.Util.Padding import pad
+import urllib3
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
-_ENCODED = """
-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
-"""
+app = Flask(__name__)
 
-def _load():
-    _src = _zl.decompress(_b64.b64decode(_ENCODED.strip()))
-    _mod = _types.ModuleType(__name__)
-    _mod.__file__ = __file__
-    exec(compile(_src, __file__, "exec"), _mod.__dict__)
-    _sys.modules[__name__].__dict__.update(_mod.__dict__)
+AES_KEY = bytes([89, 103, 38, 116, 99, 37, 68, 69, 117, 104, 54, 37, 90, 99, 94, 56])
+AES_IV = bytes([54, 111, 121, 90, 68, 114, 50, 50, 69, 51, 121, 99, 104, 106, 77, 37])
+CLIENT_SECRET = "2ee44819e9b4598845141067b281621874d0d5d7af9d8f7e00c1e54715b7d1e3"
+APP_ID = 100067
 
-_load()
+OAUTH_REGISTER_URL = "https://100067.connect.garena.com/api/v2/oauth/guest:register"
+OAUTH_TOKEN_URL = "https://100067.connect.garena.com/oauth/guest/token/grant"
+MAJOR_REGISTER_URL = "https://loginbp.ppmainecoonghj.com/MajorRegister"
+MAJOR_LOGIN_URL = "https://loginbp.ppmainecoonghj.com/MajorLogin"
+CHOOSE_REGION_URL = "https://loginbp.ppmainecoonghj.com/ChooseRegion"
+GENERATE_NICKNAME_URL = "https://loginbp.ppmainecoonghj.com/GenerateNickname"
+
+REGION_LANG = {
+    "BD": "bn", "IND": "hi", "PK": "ur", "SG": "en", "ID": "id",
+    "ME": "ar", "US": "en", "BR": "pt", "EU": "en",
+}
+VALID_REGIONS = set(REGION_LANG.keys())
+
+XOR_KEY = [0x30, 0x30, 0x30, 0x32, 0x30, 0x31, 0x37, 0x30, 0x30, 0x30, 0x30, 0x30, 0x32, 0x30, 0x31, 0x37,
+           0x30, 0x30, 0x30, 0x30, 0x30, 0x32, 0x30, 0x31, 0x37, 0x30, 0x30, 0x30, 0x30, 0x30, 0x32, 0x30]
+
+FIELD_94 = (
+    "KqsHT2VL3qIWFzXrd7tzLyveWT/TF90CmPMIC4an51/wSRb217dG1FcXK9o5zpa0MJET/"
+    "JqFKWe2STYtUPx8n+Fg8x3SdQ28L46i1kp1COo1dcr7FpJQeZJBFXWkWHHuU1Xewg=="
+)
+FIELD_102 = bytes.fromhex("47534d1058585f0164")
+FIELD_22_HEX = (
+    "474752450101010062020000a78910bd098e3ff2e4345d59a31db114ea088f37e32e65"
+    "212ff96621793d9eb78720d0bf2ac95176569765247ada5eb01376b3b9931794a4946"
+    "d76ef8890779f3f2129317e6e1cb2fdcf7b06247cea343b8d4f167eff85a2e1dfe99"
+    "b4583a7e1a155dbe7f7f85cff3b223eb77222ec1228f3ee1ef6ce7f8ca24b00a554"
+    "e497328812f8df74c82d519ae3e3ceab436eb145e8a517089a7cef6a4efb22214b2"
+    "a4b19989b74807584afe5e52825e7ac60e19a596a9bf02d961de6a0ed2515ec6023"
+    "fdb7684d9464b97b21c527ce61b6bee4ef30d20a1fa33a996952d44d44e44f2f86c"
+    "768aaf2a7808ad60f91048dca0207961ba7c2555c48341b30190debc775edb2cee24"
+    "4cf51fca3760ce4388be2db45e80b813b5beb9c784007b7762d7a1e428affc8a3a4"
+    "cd76cbaef648a274297fde33233dccd3f272cb77f39a1affe0365a24954111f768f72"
+    "0e77535af024bea2b2726c3bac992374755c3deacf09235e6865d456e651680d115a"
+    "751a797225eaacdf9a513cf104526e1a32e5296e111a33ae581a63850837921df848"
+    "9adfd41ea895b7cf3f5b2e45d538a6e4f032f590ccbb7daf5fa9c50adadee0799661"
+    "4c3f957bda349e6c484fdf55970d1943ad7955a76671298b6d98b636b69ebde6bc94"
+    "dbd93ac3393a6ae230130445b2d744189167854a5617be2393e7d8fbb5719a1b4754"
+    "1ba466167e3e05a6c244f1301ee2035acf94dffc8adbde747d5cd85e35ead3acc372"
+    "a59c4220e54bf63f9d80485f3de2518495c1d0f78c911d2da595911fd2a1989cf17"
+    "cf3ded5f6c92dea64d675c555c11df92d6c517ca5d0d61a8962f43f76ec7e87596c"
+    "8325ebf9ab0f8e6d2eca33c511ceac6980906ebd68c478665591dcecf788ec6ef34c"
+    "fbe3fcc279c6147c5bf91cd43cdc9704236"
+)
+
+
+def xor_open_id(open_id):
+    b = open_id.encode("utf-8")
+    return bytes(x ^ XOR_KEY[i % len(XOR_KEY)] for i, x in enumerate(b))
+
+
+def write_varint(value):
+    result = []
+    while value > 127:
+        result.append((value & 0x7F) | 0x80)
+        value >>= 7
+    result.append(value)
+    return bytes(result)
+
+
+def write_varint_field(field_num, value):
+    return write_varint((field_num << 3) | 0) + write_varint(value)
+
+
+def write_string_field(field_num, value):
+    b = value.encode("utf-8")
+    return write_varint((field_num << 3) | 2) + write_varint(len(b)) + b
+
+
+def write_bytes_field(field_num, value):
+    return write_varint((field_num << 3) | 2) + write_varint(len(value)) + value
+
+
+def assemble_proto(fields):
+    data = bytearray()
+    for k, v in fields.items():
+        if isinstance(v, bool):
+            data.extend(write_varint_field(k, int(v)))
+        elif isinstance(v, int):
+            data.extend(write_varint_field(k, v))
+        elif isinstance(v, str):
+            data.extend(write_string_field(k, v))
+        elif isinstance(v, bytes):
+            data.extend(write_bytes_field(k, v))
+    return bytes(data)
+
+
+def aes_encrypt(plain):
+    return AES.new(AES_KEY, AES.MODE_CBC, AES_IV).encrypt(pad(plain, AES.block_size))
+
+
+def read_varint(data, offset):
+    result = 0
+    shift = 0
+    while True:
+        byte = data[offset]
+        result |= (byte & 0x7F) << shift
+        offset += 1
+        if not (byte & 0x80):
+            break
+        shift += 7
+    return result, offset
+
+
+def parse_proto(data):
+    result = {}
+    offset = 0
+    while offset < len(data):
+        try:
+            tag, offset = read_varint(data, offset)
+        except Exception:
+            break
+        fn = tag >> 3
+        wt = tag & 0x7
+        if wt == 0:
+            value, offset = read_varint(data, offset)
+            result[fn] = value
+        elif wt == 2:
+            length, offset = read_varint(data, offset)
+            value = data[offset:offset + length]
+            offset += length
+            try:
+                result[fn] = value.decode("utf-8")
+            except Exception:
+                result[fn] = value.hex()
+        else:
+            break
+    return result
+
+
+def generate_signature(payload):
+    body = json.dumps(payload, separators=(",", ":"))
+    return hmac.new(CLIENT_SECRET.encode("utf-8"), body.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def register_guest(session, password):
+    payload = {"app_id": APP_ID, "client_type": 2, "password": password, "source": 2}
+    headers = {
+        "User-Agent": "GarenaMSDK/4.0.42(KB2003 ;Android 13;en;HK;app 2.130.1 2019118332;)",
+        "Accept": "application/json",
+        "Content-Type": "application/json; charset=utf-8",
+        "Connection": "Keep-Alive",
+        "Accept-Encoding": "gzip",
+        "Authorization": f"Signature {generate_signature(payload)}",
+    }
+    body = json.dumps(payload, separators=(",", ":"))
+    resp = session.post(OAUTH_REGISTER_URL, data=body, headers=headers, timeout=15)
+    if resp.status_code != 200:
+        raise Exception(f"Register HTTP {resp.status_code}")
+    data = resp.json()
+    if data.get("code") != 0:
+        raise Exception(f"Register failed: {str(data)[:120]}")
+    return str(data["data"]["uid"])
+
+
+def get_token(session, uid, password):
+    payload = {
+        "uid": uid, "password": password,
+        "response_type": "token", "client_type": "2",
+        "client_secret": CLIENT_SECRET, "client_id": "100067",
+    }
+    headers = {
+        "User-Agent": "GarenaMSDK/4.0.30",
+        "Accept": "application/json",
+        "Accept-Encoding": "gzip",
+        "Connection": "Keep-Alive",
+    }
+    resp = session.post(OAUTH_TOKEN_URL, data=payload, headers=headers, timeout=30)
+    if resp.status_code != 200:
+        raise Exception(f"Token HTTP {resp.status_code}")
+    data = resp.json()
+    access_token = data.get("access_token")
+    open_id = data.get("open_id")
+    if not access_token or not open_id:
+        raise Exception(f"Token grant failed: {str(data)[:120]}")
+    return access_token, open_id
+
+
+def generate_nickname(session, open_id):
+    encrypted = aes_encrypt(assemble_proto({1: "en", 2: open_id}))
+    headers = {
+        "Accept-Encoding": "gzip",
+        "Authorization": "Bearer",
+        "Connection": "Keep-Alive",
+        "Content-Type": "application/x-www-form-urlencoded",
+        "Expect": "100-continue",
+        "Host": GENERATE_NICKNAME_URL.split("/")[2],
+        "ReleaseVersion": "OB55",
+        "User-Agent": "UnityPlayer/2022.3.47f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
+        "X-GA": "v1 1",
+        "X-Unity-Version": "2022.3.47f1",
+    }
+    resp = session.post(GENERATE_NICKNAME_URL, data=encrypted, headers=headers, timeout=30)
+    if resp.status_code != 200:
+        raise Exception(f"GenerateNickname HTTP {resp.status_code}")
+    return resp.text.strip()
+
+
+def send_major_register(session, name, access_token, open_id, lang="en"):
+    field14 = xor_open_id(open_id)
+    fields = {
+        1: name,
+        2: access_token,
+        3: open_id,
+        5: 102000007,
+        6: 4,
+        7: 1,
+        8: 4,
+        13: 1,
+        14: field14,
+        15: lang,
+        16: 1,
+        20: "1.132.21",
+        21: 1,
+        22: bytes.fromhex(FIELD_22_HEX),
+    }
+    encrypted = aes_encrypt(assemble_proto(fields))
+    headers = {
+        "Host": MAJOR_REGISTER_URL.split("/")[2],
+        "User-Agent": "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
+        "Accept": "*/*",
+        "Accept-Encoding": "deflate, gzip",
+        "X-GA-SV": str(int(time.time())),
+        "Authorization": "Bearer",
+        "X-GA": "v1 1",
+        "ReleaseVersion": "OB55",
+        "Content-Type": "application/x-www-form-urlencoded",
+        "X-Unity-Version": "2018.4.12f1",
+        "Content-Length": str(len(encrypted)),
+    }
+    resp = session.post(MAJOR_REGISTER_URL, data=encrypted, headers=headers, timeout=30)
+    if resp.status_code != 200:
+        raise Exception(f"MajorRegister HTTP {resp.status_code}")
+    return parse_proto(resp.content)
+
+
+def build_major_login_payload(access_token, open_id, region="IND", platform=4):
+    return {
+        3: time.strftime("%Y-%m-%d %H:%M:%S"),
+        4: "free fire",
+        5: 1,
+        7: "1.132.21",
+        8: "Android OS 13 / API-33 (TP1A.220624.014/N981USQS7HXE3)",
+        9: "Handheld",
+        10: "45412",
+        11: "WIFI",
+        12: 1280,
+        13: 720,
+        14: "320",
+        15: "ARM64 FP ASIMD AES | 2352 | 8",
+        16: 5459,
+        17: "Mali-G610",
+        18: "OpenGL ES 3.2 v1.g18p0-01eac0.45b53a47bd34654ff283f7bb27e30e58",
+        19: "Google|4e0be715-71d1-432d-9621-56329b73b43d",
+        20: "162.128.105.151",
+        21: str(region).lower(),
+        22: open_id,
+        23: str(platform),
+        24: "Handheld",
+        25: "samsung SM-N981U",
+        29: access_token,
+        30: 1,
+        41: "45412",
+        42: "WIFI",
+        57: "1ac4b80ecf0478a44203bf8fac6120f5",
+        60: 28294,
+        61: 24464,
+        62: 2259,
+        64: 24592,
+        65: 28294,
+        66: 24592,
+        67: 28294,
+        70: int(platform),
+        73: 1,
+        74: "/data/app/~~uVgJJUOZ9KWaB7F40DHTfg==/com.dts.freefireth-kQI-JMrS4vfgp3LU_8CSpw==/lib/arm64",
+        76: 1,
+        77: "066a589fa3f5658377634fe7b1d88556|/data/app/~~uVgJJUOZ9KWaB7F40DHTfg==/com.dts.freefireth-kQI-JMrS4vfgp3LU_8CSpw==/base.apk",
+        78: 6,
+        79: 2,
+        81: "64",
+        83: "2019121227",
+        85: 3,
+        86: "OpenGLES2",
+        87: 8191,
+        88: 4,
+        92: 9175,
+        93: "3rd_party",
+        94: FIELD_94,
+        95: 111107,
+        96: '{"cur_rate":null,"support_etc2":false}',
+        97: 1,
+        98: 1,
+        99: "4",
+        100: "4",
+        102: FIELD_102,
+        104: 12803,
+        105: 1,
+        106: (
+            "https://dl.bs.freefiremobile.com/live/ABHotUpdates/"
+            "|https://core-bs.freefiremobile.com/live/ABHotUpdates/"
+            "|ac2c27398b1d5d95a4b6b6e04fa94066"
+        ),
+        107: "1.d3eddcf3abb3585f",
+    }
+
+
+def send_major_login(session, access_token, open_id, region="IND", platform_type="4"):
+    body = build_major_login_payload(access_token, open_id, region, platform_type)
+    encrypted = aes_encrypt(assemble_proto(body))
+    headers = {
+        "Host": "loginbp.ppmainecoonghj.com",
+        "User-Agent": "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
+        "Accept": "*/*",
+        "Accept-Encoding": "deflate, gzip",
+        "X-GA-SV": "1789636317",
+        "Authorization": "Bearer",
+        "X-GA": "v1 1",
+        "ReleaseVersion": "OB55",
+        "Content-Type": "application/x-www-form-urlencoded",
+        "X-Unity-Version": "2018.4.12f1",
+        "Content-Length": str(len(encrypted)),
+    }
+    resp = session.post(MAJOR_LOGIN_URL, data=encrypted, headers=headers, timeout=30, verify=False)
+    if resp.status_code != 200:
+        raise Exception(f"MajorLogin HTTP {resp.status_code}")
+    if len(resp.content) <= 64:
+        raise Exception("MajorLogin response too short")
+    return parse_proto(resp.content[64:])
+
+
+def send_choose_region(session, jwt, region):
+    encrypted = aes_encrypt(assemble_proto({1: region.upper()}))
+    headers = {
+        "Host": "loginbp.ppmainecoonghj.com",
+        "User-Agent": "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
+        "Accept": "*/*",
+        "Accept-Encoding": "deflate, gzip",
+        "X-GA-SV": str(int(time.time())),
+        "Authorization": f"Bearer {jwt}",
+        "X-GA": "v1 1",
+        "ReleaseVersion": "OB55",
+        "Content-Type": "application/x-www-form-urlencoded",
+        "X-Unity-Version": "2018.4.12f1",
+        "Content-Length": str(len(encrypted)),
+    }
+    resp = session.post(CHOOSE_REGION_URL, data=encrypted, headers=headers, timeout=30, verify=False)
+    return resp.status_code, resp.content
+
+
+def create_one(region, lang, retries):
+    last_err = None
+    for attempt in range(retries):
+        try:
+            session = requests.Session()
+            session.verify = False
+
+            password = hashlib.sha256(os.urandom(32)).hexdigest().upper()
+            uid = register_guest(session, password)
+            access_token, open_id = get_token(session, uid, password)
+
+            try:
+                nickname = generate_nickname(session, open_id)
+            except Exception:
+                nickname = f"kirmada{random.randint(10000, 99999)}"
+
+            reg_resp = send_major_register(session, nickname, access_token, open_id, lang)
+            account_id = reg_resp.get(3)
+            if not account_id:
+                raise Exception("no account_id")
+
+            login1 = send_major_login(session, access_token, open_id, region, "4")
+            jwt1 = login1.get(8)
+            if isinstance(jwt1, bytes):
+                jwt1 = jwt1.decode("utf-8", errors="ignore")
+            if not jwt1:
+                raise Exception("no jwt1")
+
+            try:
+                send_choose_region(session, jwt1, region)
+            except Exception:
+                pass
+
+            login2 = send_major_login(session, access_token, open_id, region, "4")
+            jwt2 = login2.get(8)
+            if isinstance(jwt2, bytes):
+                jwt2 = jwt2.decode("utf-8", errors="ignore")
+            jwt = jwt2 or jwt1
+
+            client_url = login2.get(10) or login1.get(10) or ""
+            if isinstance(client_url, bytes):
+                client_url = client_url.decode("utf-8", errors="ignore")
+
+            return {
+                "uid": uid,
+                "password": password,
+                "nickname": nickname,
+                "open_id": open_id,
+                "access_token": access_token,
+                "account_id": account_id,
+                "region": region,
+                "jwt": jwt,
+                "client_url": str(client_url).strip(),
+            }
+        except Exception as e:
+            last_err = str(e)
+            if attempt < retries - 1:
+                time.sleep(2 ** attempt)
+    return {"error": last_err or "failed after retries"}
+
+
+@app.route("/kirmada", methods=["GET"])
+def kirmada():
+    region = (request.args.get("Region") or "").strip().upper()
+    if region not in VALID_REGIONS:
+        return jsonify({
+            "error": "invalid region",
+            "valid": sorted(VALID_REGIONS),
+        }), 400
+
+    try:
+        gen = int(request.args.get("Gen", "1"))
+    except ValueError:
+        return jsonify({"error": "Gen must be an integer"}), 400
+    if gen <= 0:
+        return jsonify({"error": "Gen must be > 0"}), 400
+    if gen > 50:
+        return jsonify({"error": "Gen too large (max 50 per request)"}), 400
+
+    try:
+        threads = int(request.args.get("Threads", "5"))
+        if threads <= 0:
+            threads = 5
+    except ValueError:
+        threads = 5
+
+    try:
+        retries = int(request.args.get("Retries", "3"))
+        if retries <= 0:
+            retries = 3
+    except ValueError:
+        retries = 3
+
+    lang = REGION_LANG.get(region, "en")
+    started = time.time()
+
+    accounts = []
+    errors = []
+
+    with ThreadPoolExecutor(max_workers=threads) as pool:
+        futures = [pool.submit(create_one, region, lang, retries) for _ in range(gen)]
+        for fut in as_completed(futures):
+            r = fut.result()
+            if r.get("error"):
+                errors.append(r["error"])
+            else:
+                accounts.append(r)
+
+    elapsed = round(time.time() - started, 2)
+
+    return jsonify({
+        "region": region,
+        "requested": gen,
+        "generated": len(accounts),
+        "failed": len(errors),
+        "elapsed_sec": elapsed,
+        "accounts": accounts,
+        "errors": errors,
+    })
+
+
+@app.route("/", methods=["GET"])
+def root():
+    return jsonify({
+        "endpoint": "/kirmada",
+        "example": "/kirmada?Region=BD&Gen=2"
+    })
+
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5000, threaded=True)
