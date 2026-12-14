@@ -429,6 +429,106 @@ def create_one(region, lang, retries):
     return {"error": last_err or "failed after retries"}
 
 
+# ==============================================================================
+#  AccountGenerator — used by app.py
+# ==============================================================================
+class AccountGenerator:
+    @staticmethod
+    def generate_batch(count=4, region="BD", prefix="NEP", active_mode=True, callback=None):
+        """
+        Generate `count` guest accounts for the given region.
+        Returns a list of dicts shaped for app.py:
+          uid, password, account_id, name, jwt_token, server_url,
+          functional_addrs, informational_addrs, server_time,
+          aes_ak, iv_i, level, exp, access_token
+        """
+        region = str(region or "BD").upper()
+        if region not in VALID_REGIONS:
+            region = "BD"
+        lang = REGION_LANG.get(region, "en")
+
+        accounts = []
+        def _cb(msg):
+            if callback:
+                try:
+                    callback(msg)
+                except Exception:
+                    pass
+
+        _cb(f"[GEN] Generating {count} account(s) for {region}...")
+
+        for i in range(count):
+            _cb(f"[GEN] Account {i + 1}/{count} — registering guest...")
+            rec = create_one(region, lang, retries=3)
+            if rec.get("error"):
+                _cb(f"[GEN] Account {i + 1}/{count} failed: {rec['error']}")
+                continue
+
+            uid = str(rec.get("uid"))
+            account_id = str(rec.get("account_id") or uid)
+            nickname = rec.get("nickname") or f"{prefix}_{uid[-4:]}"
+
+            accounts.append({
+                "uid": uid,
+                "password": rec.get("password"),
+                "account_id": account_id,
+                "name": nickname,
+                "nickname": nickname,
+                "jwt_token": rec.get("jwt") or "",
+                "token": rec.get("jwt") or "",
+                "server_url": rec.get("client_url") or "",
+                "functional_addrs": "",
+                "informational_addrs": "",
+                "server_time": int(time.time()),
+                "aes_ak": AES_KEY,
+                "iv_i": AES_IV,
+                "level": 2,
+                "exp": 48,
+                "likes": 0,
+                "region": region,
+                "access_token": rec.get("access_token") or "",
+                "open_id": rec.get("open_id") or "",
+            })
+            _cb(f"[GEN] Account {i + 1}/{count} OK — UID {uid}")
+
+        _cb(f"[GEN] Done: {len(accounts)}/{count} generated")
+        return accounts
+
+
+# ==============================================================================
+#  build_login_and_data_payloads — used by app.py
+# ==============================================================================
+def build_login_and_data_payloads(access_token, open_id, platform=4,
+                                  version="1.132.21", lang_code="en", region="BD",
+                                  client_ip=None, device_id=None):
+    """
+    Returns (major_login_payload, get_login_data_payload) as AES-encrypted bytes.
+    app.py calls: build_login_and_data_payloads(access_token, open_id, platform,
+                    version, lang_code=lang_code, region=region,
+                    client_ip=..., device_id=...)
+    """
+    # MajorLogin payload
+    major_fields = build_major_login_payload(access_token, open_id, region, platform)
+    if client_ip:
+        major_fields[20] = str(client_ip)
+    if device_id:
+        major_fields[19] = str(device_id)
+    major_encrypted = aes_encrypt(assemble_proto(major_fields))
+
+    # GetLoginData payload (minimal: field 1 = access_token, field 2 = open_id)
+    login_fields = {
+        1: access_token,
+        2: open_id,
+        3: 1,
+        4: str(lang_code),
+        5: str(region).upper(),
+        7: str(version),
+    }
+    login_encrypted = aes_encrypt(assemble_proto(login_fields))
+
+    return major_encrypted, login_encrypted
+
+
 @app.route("/kirmada", methods=["GET"])
 def kirmada():
     region = (request.args.get("Region") or "").strip().upper()
