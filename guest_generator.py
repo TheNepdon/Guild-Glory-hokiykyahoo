@@ -368,7 +368,7 @@ def send_choose_region(session, jwt, region):
     return resp.status_code, resp.content
 
 
-def create_one(region, lang, retries):
+def create_one(region, lang, retries, prefix="kirmada"):
     last_err = None
     for attempt in range(retries):
         try:
@@ -382,7 +382,7 @@ def create_one(region, lang, retries):
             try:
                 nickname = generate_nickname(session, open_id)
             except Exception:
-                nickname = f"kirmada{random.randint(10000, 99999)}"
+                nickname = f"{prefix}{random.randint(10000, 99999)}"
 
             reg_resp = send_major_register(session, nickname, access_token, open_id, lang)
             account_id = reg_resp.get(3)
@@ -427,6 +427,76 @@ def create_one(region, lang, retries):
             if attempt < retries - 1:
                 time.sleep(2 ** attempt)
     return {"error": last_err or "failed after retries"}
+
+
+def build_login_and_data_payloads(access_token, open_id, platform, version,
+                                  lang_code="en", region="BD",
+                                  client_ip=None, device_id=None):
+    """Returns (MajorLogin bytes, GetLoginData bytes). Same field layout as
+    build_major_login_payload; GetLoginData flips fields 99/103 the way
+    br_engine.get_payload does."""
+    fields = build_major_login_payload(access_token, open_id, region, str(platform))
+    fields[7] = str(version or "1.132.21")
+    if device_id:
+        fields[19] = f"Google|{device_id}"
+    if client_ip:
+        fields[20] = str(client_ip)
+    major = aes_encrypt(assemble_proto(fields))
+    gl_fields = dict(fields)
+    gl_fields[99] = "0"
+    gl_fields[103] = 1
+    getlogin = aes_encrypt(assemble_proto(gl_fields))
+    return major, getlogin
+
+
+class AccountGenerator:
+    @staticmethod
+    def generate_batch(count=1, region="BD", prefix="NEP", active_mode=False,
+                       callback=None, threads=5, retries=3):
+        region = str(region or "BD").strip().upper()
+        lang = REGION_LANG.get(region, "en")
+        count = int(count)
+
+        def _log(msg):
+            if callback:
+                try:
+                    callback(msg)
+                except Exception:
+                    pass
+
+        level, exp = (2, 48) if active_mode else (1, 0)
+        accounts = []
+        workers = max(1, min(int(threads), count))
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futures = [pool.submit(create_one, region, lang, retries, prefix) for _ in range(count)]
+            for fut in as_completed(futures):
+                r = fut.result()
+                if r.get("error"):
+                    _log(f"[ERR] {r['error']}")
+                    continue
+                accounts.append({
+                    "uid": r["uid"],
+                    "password": r["password"],
+                    "account_id": r["account_id"],
+                    "name": r["nickname"],
+                    "nickname": r["nickname"],
+                    "region": region,
+                    "open_id": r["open_id"],
+                    "access_token": r["access_token"],
+                    "jwt_token": r["jwt"],
+                    "token": r["jwt"],
+                    "server_url": r["client_url"],
+                    "functional_addrs": "",
+                    "informational_addrs": "",
+                    "server_time": int(time.time()),
+                    "aes_ak": AES_KEY.hex(),
+                    "iv_i": AES_IV.hex(),
+                    "level": level,
+                    "exp": exp,
+                })
+                _log(f"[OK] {len(accounts)}/{count} generated ({r['nickname']})")
+        return accounts
+
 
 
 @app.route("/kirmada", methods=["GET"])
