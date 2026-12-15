@@ -282,6 +282,9 @@ button.adm-sm.danger{background:rgba(153,153,153,.1)!important;border-color:rgba
   .eng-grid{grid-template-columns:1fr}
   *{transition-duration:.1s!important}
 }
+.adm-badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid rgba(208,208,208,.35);color:#d0d0d0;margin:2px 4px 2px 0;letter-spacing:.3px}
+.adm-badge.gold{border-color:#fff;color:#fff;background:rgba(255,255,255,.08)}
+.adm-badge.danger{border-color:#7a7a7a;color:#ededed;background:rgba(120,120,120,.18)}
 </style>
 
 <style id="nepdon-theme">
@@ -896,23 +899,60 @@ async function admDeleteUser(username){
     }catch(e){ toast("Network error", "error"); }
 }
 
+async function admPremium(username){
+    const days = await adminConfirm("Premium Subscription", "Days for " + username + " (0 = no expiry)", true, "e.g. 30", "Next");
+    if(days === null) return;
+    const lim = await adminConfirm("Glory Limit", "Max glory for " + username + " (0 = unlimited)", true, "e.g. 50000", "Grant Premium");
+    if(lim === null) return;
+    try{
+        const r = await fetch("/api/admin/user/premium", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({username, action:"grant", days: parseInt(days,10)||0, glory_limit: parseInt(lim,10)||0})});
+        const d = await r.json();
+        toast(d.ok ? "Premium granted to " + username : (d.error||"Failed"), d.ok ? "success" : "error");
+        loadUsers();
+    }catch(e){ toast("Network error", "error"); }
+}
+
+async function admRevokePremium(username){
+    if(!(await adminConfirm("Revoke Premium", "Remove premium from " + username + "? Their squads stop at the free 5000 glory cap."))) return;
+    try{
+        const r = await fetch("/api/admin/user/premium", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({username, action:"revoke"})});
+        const d = await r.json();
+        toast(d.ok ? "Premium revoked" : (d.error||"Failed"), d.ok ? "success" : "error");
+        loadUsers();
+    }catch(e){ toast("Network error", "error"); }
+}
+
 async function loadUsers(){
     try{
         const r = await fetch("/api/admin/users");
         const d = await r.json();
         const box = document.getElementById("users-box");
         if(!d.ok || !d.users || !d.users.length){ box.innerHTML = '<div class="empty"><i class="fa-solid fa-users"></i>No users yet</div>'; return; }
-        box.innerHTML = d.users.map(u => `
+        box.innerHTML = d.users.map(u => {
+            const pr = u.premium ? `<span class="adm-badge gold">PREMIUM${u.premium_expires ? " · exp " + new Date(u.premium_expires*1000).toLocaleDateString() : ""}</span>` : `<span class="adm-badge">FREE · cap ${u.glory_limit||5000}</span>`;
+            const stop = u.glory_stopped ? `<span class="adm-badge danger">BOTS OFFLINE · glory cap</span>` : "";
+            const ipWarn = (!u.is_admin && u.ip_dup > 1) ? `<span class="adm-badge danger">${u.ip_dup} accounts on this IP</span>` : "";
+            const devWarn = (!u.is_admin && u.dev_dup > 1) ? `<span class="adm-badge danger">device shared</span>` : "";
+            const fpWarn = (!u.is_admin && u.fp_dup > 1) ? `<span class="adm-badge danger">same browser fingerprint x${u.fp_dup}</span>` : "";
+            const ipChg = (!u.is_admin && u.ip_changed) ? `<span class="adm-badge">IP changed since signup (VPN/mobile?)</span>` : "";
+            const meta = u.is_admin ? "" : `<div class="user-meta">IP: <b>${esc(u.reg_ip||"—")}</b> · last IP: <b>${esc(u.last_ip||"—")}</b> · device: ${esc(u.device||"—")}</div>
+                    <div class="user-meta">Glory ${u.glory_gained||0} / ${u.glory_limit ? u.glory_limit : "∞"}</div>`;
+            return `
             <div class="row" style="flex-wrap:wrap;gap:10px">
                 <div style="flex:1;min-width:150px"><div class="user-name">${esc(u.username)} <span style="color:#d0d0d0;font-family:JetBrains Mono,monospace;font-size:12px">(${u.credits} cr)</span></div>
-                    <div class="user-meta">${(u.guilds||[]).length} squads launched</div></div>
+                    <div class="user-meta">${(u.guilds||[]).length} squads launched</div>
+                    ${u.is_admin ? "" : `<div>${pr} ${stop} ${ipWarn} ${devWarn} ${fpWarn} ${ipChg}</div>`}
+                    ${meta}</div>
                 <div class="adm-acts">
                     <button class="adm-sm gold" type="button" onclick="admQuickCredit('${esc(u.username)}',10)">+10</button>
                     <button class="adm-sm" type="button" onclick="admQuickCredit('${esc(u.username)}',-10)">-10</button>
+                    ${u.is_admin ? "" : `<button class="adm-sm gold" type="button" onclick="admPremium('${esc(u.username)}')"><i class="fa-solid fa-crown"></i>Premium</button>
+                    ${u.premium ? `<button class="adm-sm" type="button" onclick="admRevokePremium('${esc(u.username)}')">Revoke</button>` : ""}`}
                     <button class="adm-sm" type="button" onclick="admResetPw('${esc(u.username)}')"><i class="fa-solid fa-key"></i>PW</button>
                     <button class="adm-sm danger" type="button" onclick="admDeleteUser('${esc(u.username)}')"><i class="fa-solid fa-trash"></i></button>
                 </div>
-            </div>`).join("");
+            </div>`;
+        }).join("");
     }catch(e){}
 }
 

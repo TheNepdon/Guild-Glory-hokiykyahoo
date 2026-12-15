@@ -215,6 +215,21 @@ function switchTab(m, btn){
     document.getElementById("confirm").value = "";
 }
 
+async function deviceFP(){
+    const parts=[screen.width,screen.height,screen.colorDepth,navigator.hardwareConcurrency||0,
+        navigator.deviceMemory||0,navigator.platform||"",navigator.maxTouchPoints||0,
+        (Intl.DateTimeFormat().resolvedOptions().timeZone)||""];
+    try{ const c=document.createElement("canvas"); const g=c.getContext("2d");
+        g.textBaseline="top"; g.font="14px Arial"; g.fillText("NEP fp 1.0",2,2); parts.push(c.toDataURL()); }catch(e){}
+    try{ const gl=document.createElement("canvas").getContext("webgl"); const ext=gl&&gl.getExtension("WEBGL_debug_renderer_info");
+        if(ext){ parts.push(gl.getParameter(ext.UNMASKED_VENDOR_WEBGL)); parts.push(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)); } }catch(e){}
+    const s=parts.join("|");
+    let h1=0x811c9dc5, h2=0x9747b28c;
+    for(let i=0;i<s.length;i++){ const c=s.charCodeAt(i);
+        h1^=c; h1=Math.imul(h1,0x01000193)>>>0; h2^=c; h2=Math.imul(h2,0x5bd1e995)>>>0; }
+    return h1.toString(16).padStart(8,"0")+h2.toString(16).padStart(8,"0");
+}
+
 async function submitForm(e){
     e.preventDefault();
     const username = document.getElementById("username").value.trim();
@@ -231,16 +246,17 @@ async function submitForm(e){
     }
 
     try{
+        const fp = await deviceFP();
         const r = await fetch("/api/auth/" + mode, {
             method:"POST", headers:{"Content-Type":"application/json"},
-            body: JSON.stringify({username, password})
+            body: JSON.stringify({username, password, fp})
         });
         const d = await r.json();
         if(d.ok){
             if(mode === "register"){
                 const r2 = await fetch("/api/auth/login", {
                     method:"POST", headers:{"Content-Type":"application/json"},
-                    body: JSON.stringify({username, password})
+                    body: JSON.stringify({username, password, fp})
                 });
                 const d2 = await r2.json();
                 if(d2.ok){ location.href = "/dashboard"; return; }
