@@ -379,10 +379,8 @@ def create_one(region, lang, retries):
             uid = register_guest(session, password)
             access_token, open_id = get_token(session, uid, password)
 
-            try:
-                nickname = generate_nickname(session, open_id)
-            except Exception:
-                nickname = f"kirmada{random.randint(10000, 99999)}"
+            # Account name: always Nepdon + 5 digits (no GenerateNickname call)
+            nickname = f"Nepdon{random.randint(10000, 99999)}"
 
             reg_resp = send_major_register(session, nickname, access_token, open_id, lang)
             account_id = reg_resp.get(3)
