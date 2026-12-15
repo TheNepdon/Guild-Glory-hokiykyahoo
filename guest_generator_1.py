@@ -69,9 +69,8 @@ class Config:
     }
 
     BRAND = "rox"
-    NAME_PREFIX = "NEP"
-    PASSWORD_PREFIX = "NEP"
-    NICK_PREFIX = "NEP"
+    PASSWORD_PREFIX = "rox"
+    NICK_PREFIX = "rox"
 
 
 # Regional IP pools for authentic MajorLogin registration
@@ -254,8 +253,8 @@ def _save_device_entry(uid_key: str, device_id: str, client_ip: str, dev_tuple: 
             pass
 
 
-def generate_random_name(prefix: str = Config.NAME_PREFIX) -> str:
-    clean_pfx = (prefix or Config.NAME_PREFIX).strip().rstrip("_")
+def generate_random_name(prefix: str = "rox") -> str:
+    clean_pfx = (prefix or "rox").strip().rstrip("_")
     chars = string.ascii_uppercase + string.digits
     suffix = "".join(random.choices(chars, k=5))
     return f"{clean_pfx}_{suffix}"
@@ -556,12 +555,12 @@ class GarenaClient:
             time.sleep(0.3 * (att + 1))
         return None
 
-    def major_register(self, release_v: str, access_token: str, open_id: str, name: str, game_version: str, login_url: str, lang: str = "en", prefix: str = Config.NAME_PREFIX) -> Optional[str]:
+    def major_register(self, release_v: str, access_token: str, open_id: str, name: str, game_version: str, login_url: str, lang: str = "en", prefix: str = "rox") -> Optional[str]:
         base = login_url.rstrip("/")
         url = f"{base}/MajorRegister"
         host_hdr = base.replace("https://", "").replace("http://", "").split("/")[0] or "loginbp.ppmainecoonghj.com"
         field14 = bytes(ord(c) ^ KEYSTREAM[i % 32] for i, c in enumerate(open_id))
-        tag = (prefix or Config.NAME_PREFIX).strip().rstrip("_")
+        tag = (prefix or "rox").strip().rstrip("_")
         candidates = [name, f"{tag}{''.join(random.choices(string.ascii_uppercase + string.digits, k=5))}", f"FF_{''.join(random.choices(string.ascii_uppercase + string.digits, k=5))}"]
         for cand in candidates:
             fields = {
@@ -768,7 +767,7 @@ class AccountGenerator:
     def create_one(
         cls,
         region: str = "BD",
-        prefix: str = Config.NAME_PREFIX,
+        prefix: str = "rox",
         session: Optional[requests.Session] = None,
         custom_password: Optional[str] = None,
         output_filename: Optional[str] = None,
@@ -1019,7 +1018,7 @@ class AccountGenerator:
         cls,
         count: int = 4,
         region: str = "BD",
-        prefix: str = Config.NAME_PREFIX,
+        prefix: str = "rox",
         active_mode: bool = True,
         callback=None,
     ) -> List[Dict[str, Any]]:
@@ -1071,7 +1070,7 @@ if __name__ == "__main__":
     print("=" * 60)
     def _print_cb(msg):
         print(f"[*] {msg}")
-    res = AccountGenerator.generate_batch(count=4, region="BD", prefix=Config.NAME_PREFIX, callback=_print_cb)
+    res = AccountGenerator.generate_batch(count=4, region="BD", prefix="rox", callback=_print_cb)
     print(f"\nCompleted! Generated {len(res)} accounts.")
     for r in res:
         print(f"UID: {r['uid']} | Password: {r['password']} | Name: {r['name']}")
