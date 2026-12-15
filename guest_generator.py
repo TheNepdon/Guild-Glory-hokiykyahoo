@@ -7,6 +7,7 @@ import hmac
 import json
 import threading
 import requests
+import thunderFF_pb2
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from Crypto.Cipher import AES
 from Crypto.Util.Padding import pad
@@ -325,16 +326,45 @@ def build_major_login_payload(access_token, open_id, region="IND", platform=4):
     }
 
 
-def send_major_login(session, access_token, open_id, region="IND", platform_type="4"):
+def _parse_major_login_res(content):
+    """MajorLoginRes may be preceded by a header; try the usual offsets (same as br_engine)."""
+    for off in (0, 64, 48, 32, 80, 16, 128, 8, 96):
+        if off >= len(content):
+            continue
+        m = thunderFF_pb2.MajorLoginRes()
+        try:
+            m.ParseFromString(content[off:])
+        except Exception:
+            continue
+        if m.token and m.url and m.aes_ak and m.iv_i:
+            return m
+    return None
+
+
+def _parse_get_login_data(content):
+    for off in (0, 64, 48, 32, 80, 16, 128, 8, 96):
+        if off >= len(content):
+            continue
+        g = thunderFF_pb2.GetLoginDataRes()
+        try:
+            g.ParseFromString(content[off:])
+        except Exception:
+            continue
+        if g.functional_addrs or g.informational_addrs:
+            return g
+    return None
+
+
+def send_major_login(session, access_token, open_id, region, platform_type):
     body = build_major_login_payload(access_token, open_id, region, platform_type)
     encrypted = aes_encrypt(assemble_proto(body))
     headers = {
-        "Host": "loginbp.ppmainecoonghj.com",
+        "Host": MAJOR_LOGIN_URL.split("/")[2],
         "User-Agent": "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
         "Accept": "*/*",
         "Accept-Encoding": "deflate, gzip",
         "X-GA-SV": "1789636317",
-        "Authorization": "Bearer",
+        "Authorization": f"Bearer {access_token}",
         "X-GA": "v1 1",
         "ReleaseVersion": "OB55",
         "Content-Type": "application/x-www-form-urlencoded",
@@ -346,7 +376,32 @@ def send_major_login(session, access_token, open_id, region="IND", platform_type
         raise Exception(f"MajorLogin HTTP {resp.status_code}")
     if len(resp.content) <= 64:
         raise Exception("MajorLogin response too short")
-    return parse_proto(resp.content[64:])
+    return resp.content, encrypted
+
+
+def get_login_data(session, token, server_url, encrypted, release_version="OB55"):
+    """GetLoginData on the game server: gives functional/informational addresses."""
+    from urllib.parse import urlparse
+    base = server_url.rstrip("/")
+    if not base.startswith(("http://", "https://")):
+        base = "https://" + base
+    headers = {
+        "Host": urlparse(base).hostname,
+        "User-Agent": "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
+        "Accept": "*/*",
+        "Accept-Encoding": "deflate, gzip",
+        "X-GA-SV": str(int(time.time())),
+        "Authorization": f"Bearer {token}",
+        "X-GA": "v1 1",
+        "ReleaseVersion": release_version,
+        "Content-Type": "application/x-www-form-urlencoded",
+        "X-Unity-Version": "2018.4.12f1",
+        "Content-Length": str(len(encrypted)),
+    }
+    resp = session.post(base + "/GetLoginData", data=encrypted, headers=headers, timeout=30, verify=False)
+    if resp.status_code != 200:
+        return None
+    return _parse_get_login_data(resp.content)
 
 
 def send_choose_region(session, jwt, region):
@@ -387,27 +442,26 @@ def create_one(region, lang, retries):
             if not account_id:
                 raise Exception("no account_id")
 
-            login1 = send_major_login(session, access_token, open_id, region, "4")
-            jwt1 = login1.get(8)
-            if isinstance(jwt1, bytes):
-                jwt1 = jwt1.decode("utf-8", errors="ignore")
-            if not jwt1:
-                raise Exception("no jwt1")
-
+            # MajorLogin -> ChooseRegion -> MajorLogin (second one has the real game-server URL + keys)
+            raw1, _ = send_major_login(session, access_token, open_id, region, "4")
+            m1 = _parse_major_login_res(raw1)
+            if m1 is None:
+                raise Exception("MajorLogin parse failed")
             try:
-                send_choose_region(session, jwt1, region)
+                send_choose_region(session, m1.token, region)
             except Exception:
                 pass
 
-            login2 = send_major_login(session, access_token, open_id, region, "4")
-            jwt2 = login2.get(8)
-            if isinstance(jwt2, bytes):
-                jwt2 = jwt2.decode("utf-8", errors="ignore")
-            jwt = jwt2 or jwt1
+            raw2, enc = send_major_login(session, access_token, open_id, region, "4")
+            m = _parse_major_login_res(raw2) or m1
 
-            client_url = login2.get(10) or login1.get(10) or ""
-            if isinstance(client_url, bytes):
-                client_url = client_url.decode("utf-8", errors="ignore")
+            server_url = m.url if m.url.startswith(("http://", "https://")) else "https://" + m.url
+            server_url = server_url.rstrip("/")
+
+            # GetLoginData: session-level game-server addresses (required for the bot to connect)
+            gl = get_login_data(session, m.token, server_url, enc)
+            if gl is None:
+                raise Exception("GetLoginData failed")
 
             return {
                 "uid": uid,
@@ -415,10 +469,15 @@ def create_one(region, lang, retries):
                 "nickname": nickname,
                 "open_id": open_id,
                 "access_token": access_token,
-                "account_id": account_id,
+                "account_id": str(m.account_id or account_id),
                 "region": region,
-                "jwt": jwt,
-                "client_url": str(client_url).strip(),
+                "jwt": m.token,
+                "client_url": server_url,
+                "aes_ak": m.aes_ak.hex(),
+                "iv_i": m.iv_i.hex(),
+                "server_time": int(m.server_time),
+                "functional_addrs": gl.functional_addrs,
+                "informational_addrs": gl.informational_addrs,
             }
         except Exception as e:
             last_err = str(e)

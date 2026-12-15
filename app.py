@@ -214,11 +214,11 @@ class AccountGenerator:
                     "jwt_token": r.get("jwt", ""),
                     "server_url": r.get("client_url", ""),
                     "region": region,
-                    "functional_addrs": "",
-                    "informational_addrs": "",
-                    "server_time": int(time.time()),
-                    "aes_ak": "",
-                    "iv_i": "",
+                    "functional_addrs": r.get("functional_addrs", ""),
+                    "informational_addrs": r.get("informational_addrs", ""),
+                    "server_time": int(r.get("server_time") or time.time()),
+                    "aes_ak": r.get("aes_ak", ""),
+                    "iv_i": r.get("iv_i", ""),
                 })
                 emit(f"[GEN] {len(out)}/{count} accounts created")
         return out
