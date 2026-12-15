@@ -69,7 +69,168 @@ import StartMatch_pb2
 import reqClan_pb2
 import infoClan_pb2
 from message_ids import MESSAGE_ID_TO_NAME
-from guest_generator import AccountGenerator, build_login_and_data_payloads
+
+# ───────────── Guest account generation (adapter for guest_generator.py) ─────────────
+# Payload builders (MajorLogin / GetLoginData) kept from the previous generator, since the
+# updated guest_generator.py only exposes create_one(). These are used by the bot login flow.
+from guest_generator import create_one as _gen_create_one
+
+_GEN_AES_KEY = bytes([89, 103, 38, 116, 99, 37, 68, 69, 117, 104, 54, 37, 90, 99, 94, 56])
+_GEN_AES_IV = bytes([54, 111, 121, 90, 68, 114, 50, 50, 69, 51, 121, 99, 104, 106, 77, 37])
+
+
+def now_str() -> str:
+    return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+def _build_login_and_data_payloads_impl(
+    access_token: str, open_id: str, platform: Any, game_version: str,
+    lang_code: str = "en", region: str = "BD", client_ip: Optional[str] = None,
+    device_id: Optional[str] = None, device_profile: Optional[Dict[str, Any]] = None,
+) -> Tuple[bytes, bytes]:
+    """MajorLogin + GetLoginData payloads — fields aligned with working generators (main(2).py)."""
+    reg_upper = str(region or "BD").upper()
+    now_str_val = now_str()
+    plat_str = str(platform) if platform is not None else "1"
+    try:
+        plat_int = int(plat_str)
+    except Exception:
+        plat_int = 1
+    if not client_ip:
+        client_ip = "59.152.5.188"
+    if not device_id:
+        device_id = "Google|9cc73f7a-91f6-40f6-87ec-5b67e597eb8c"
+
+    # Exact field set from working main(2).py buildmajorloginpayload (dynamic open_id / token / region / time)
+    major_login = {
+        3: now_str_val,
+        4: "free fire",
+        5: 1,
+        7: str(game_version or "1.132.21"),
+        8: "Android OS 14 / API-34 (UP1A.231005.007/V816.0.15.0.UNQMIXM)",
+        9: "Handheld",
+        10: "Grameenphone",
+        11: "CarrierDataNetwork",
+        12: 1666,
+        13: 750,
+        14: "352",
+        15: "ARM64 FP ASIMD AES | 2400 | 8",
+        16: 5563,
+        17: "Mali-G57 MC2",
+        18: "OpenGL ES 3.2 v1.r32p1-01eac0.0a0b917d9265b4c01be9925306306139",
+        19: device_id,
+        20: client_ip,
+        21: lang_code or "en",
+        22: str(open_id),
+        23: "8",
+        24: "Handheld",
+        25: "Xiaomi 2312DRAABI",
+        26: reg_upper if reg_upper in ("BD", "IND", "ID", "ME", "TH", "VN", "BR", "SG", "PK", "TW", "CIS", "EU", "US", "SAC", "LK") else "ME",
+        29: str(access_token),
+        30: 1,
+        41: "Grameenphone",
+        42: "Cellular",
+        57: "7428b253defc164018c604a1ebbfebdf",
+        60: 109685,
+        61: 58294,
+        62: 797,
+        63: 18000,
+        64: 58818,
+        65: 109685,
+        66: 58818,
+        67: 109685,
+        73: 2,
+        74: "/data/app/~~cqQgpdMykLQEM3odipXatw==/com.dts.freefireth-G6e5yOt1dtuXG5Ambhj18g==/lib/arm64",
+        76: 1,
+        77: "b8e0cd5e295eee42f5860d3c86e483dd|/data/app/~~cqQgpdMykLQEM3odipXatw==/com.dts.freefireth-G6e5yOt1dtuXG5Ambhj18g==/base.apk",
+        78: 3,
+        79: 2,
+        81: "64",
+        83: "2019121229",
+        85: 3,
+        86: "OpenGLES2",
+        87: 4095,
+        88: 8,
+        89: b"FwQVTgUPX1UaUllDDwcWCRBpWAUOUgsvA1snWlBaO1kFYg==",
+        90: "Dhaka",
+        91: "C",
+        92: 8043,
+        93: "android",
+        94: "KqsHT4XbSZhqerDNUhjbS3DxG/4+I62zQU2tZFJN91kBUICAlZ5yujshLKvjlk/KiShfKfis8EeB1PMhFHIodWPncZC4fCHYF3TcTwNj95aWY/S3",
+        95: 111207,
+        96: '{"cur_rate":[60,90,120],"support_etc2":false}',
+        97: 1,
+        98: 1,
+        99: "4",
+        100: "4",
+        102: "GQ]        e",
+        103: 1,
+        104: 45174,
+        105: 1,
+        106: "https://dl-bs.ggpolarbear.com/live/ABHotUpdates/|https://core-bs.ggpolarbear.com/live/ABHotUpdates/|a4332cb1c1a84e51dd77441e4856ed5a",
+        107: "1.9393e7b8e53e8aeb",
+    }
+    # Optional device_profile overrides (keep generator flexibility)
+    if device_profile:
+        if device_profile.get("system_software"):
+            major_login[8] = str(device_profile["system_software"])
+        if device_profile.get("gpu_renderer"):
+            major_login[17] = str(device_profile["gpu_renderer"])
+        if device_profile.get("gpu_version"):
+            major_login[18] = str(device_profile["gpu_version"])
+        if device_profile.get("model"):
+            major_login[25] = str(device_profile["model"])
+
+    get_login_data = dict(major_login)
+    get_login_data[99] = "0"
+    get_login_data[103] = 1
+
+    cipher1 = AES.new(_GEN_AES_KEY, AES.MODE_CBC, _GEN_AES_IV)
+    enc_ml = cipher1.encrypt(pad(create_proto(major_login), AES.block_size))
+    cipher2 = AES.new(_GEN_AES_KEY, AES.MODE_CBC, _GEN_AES_IV)
+    enc_ld = cipher2.encrypt(pad(create_proto(get_login_data), AES.block_size))
+    return enc_ml, enc_ld
+class AccountGenerator:
+    """Adapter: runs guest_generator.create_one() in parallel and returns the dict shape app.py expects."""
+
+    @staticmethod
+    def generate_batch(count: int, region: str = "BD", prefix: str = "NEP", active_mode: bool = False, callback=None):
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+        region = (region or "BD").upper()
+        lang = REGION_LANG.get(region, "en") if "REGION_LANG" in globals() else "en"
+        out = []
+        emit = callback or (lambda m: None)
+        with ThreadPoolExecutor(max_workers=min(max(count, 1), 5)) as pool:
+            futs = [pool.submit(_gen_create_one, region, lang, 3) for _ in range(count)]
+            for fut in as_completed(futs):
+                r = fut.result()
+                if not r or r.get("error"):
+                    emit(f"[GEN] attempt failed: {r.get('error') if r else 'no result'}")
+                    continue
+                out.append({
+                    "uid": str(r["uid"]),
+                    "password": r["password"],
+                    "account_id": str(r.get("account_id", "")),
+                    "name": r.get("nickname", ""),
+                    "jwt_token": r.get("jwt", ""),
+                    "server_url": r.get("client_url", ""),
+                    "region": region,
+                    "functional_addrs": "",
+                    "informational_addrs": "",
+                    "server_time": int(time.time()),
+                    "aes_ak": "",
+                    "iv_i": "",
+                })
+                emit(f"[GEN] {len(out)}/{count} accounts created")
+        return out
+
+
+def build_login_and_data_payloads(access_token, open_id, platform, game_version, lang_code="en", region="BD",
+                                  client_ip=None, device_id=None, device_profile=None):
+    return _build_login_and_data_payloads_impl(access_token, open_id, platform, game_version, lang_code=lang_code,
+                                               region=region, client_ip=client_ip, device_id=device_id,
+                                               device_profile=device_profile)
+
+
 
 # ==================== CONFIGURATION ====================
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
