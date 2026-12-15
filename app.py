@@ -2443,7 +2443,9 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
         for a in accounts:
             uid_s = str(a["uid"])
             tok_val = a.get("jwt_token") or a.get("token")
-            if not tok_val:
+            # Only pre-seed when real session keys exist; otherwise the bot does a full login
+            # (process_account_uid_pass) and gets its own keys from GetLoginData.
+            if not tok_val or not a.get("aes_ak"):
                 continue
             ak_val = a.get("aes_ak")
             if isinstance(ak_val, str) and ak_val:
@@ -2494,6 +2496,9 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
         # Launch workers for each bot
         _prog(f"[LAUNCH] Launching {len(accounts)} BR Glory bot workers into lobby...")
         for i, a in enumerate(accounts):
+            if i > 0:
+                # Stagger logins so Garena doesn't throttle the burst of guest logins
+                await asyncio.sleep(2.0)
             uid_s = str(a["uid"])
             acc_id_s = str(a.get("account_id") or uid_s)
             bot_state.register_account(
