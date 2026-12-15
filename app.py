@@ -82,6 +82,11 @@ DEVICES_FILE = os.path.join(CURRENT_DIR, "devices.json")
 GLORY_FILE = os.path.join(CURRENT_DIR, "glory.json")
 CLAN_HISTORY_FILE = os.path.join(CURRENT_DIR, "clan_history.json")
 USERS_FILE = os.path.join(CURRENT_DIR, "users.json")
+FIRST_SIGNUP_CREDITS = 4          # credits given on account creation
+DEVICE_ACCOUNT_LIMIT = 1          # max accounts per device
+FREE_GLORY_CAP = 5000             # non-subscribed users stop at this glory
+GLORY_WATCH_INTERVAL = 60         # seconds between glory cap checks
+DEVICE_COOKIE = "nep_dev"
 COUPONS_FILE = os.path.join(CURRENT_DIR, "coupons.json")
 NOTICES_FILE = os.path.join(CURRENT_DIR, "notices.json")
 TEAMS_DIR = os.path.join(CURRENT_DIR, "teams")
@@ -526,6 +531,129 @@ def _current_user(request):
     return _sessions[token]
 
 
+def _client_ip(request) -> str:
+    xff = request.headers.get("X-Forwarded-For", "")
+    if xff:
+        return xff.split(",")[0].strip()
+    rip = request.headers.get("X-Real-IP", "")
+    if rip:
+        return rip.strip()
+    return request.remote or ""
+
+
+def _device_id(request) -> str:
+    return str(request.cookies.get(DEVICE_COOKIE, "") or "")
+
+
+def _clean_fp(v) -> str:
+    """Browser fingerprint sent by login.html (hex, max 16 chars)."""
+    s = "".join(ch for ch in str(v or "").lower() if ch in "0123456789abcdef")
+    return s[:16]
+
+
+def _ua_hash(request) -> str:
+    return hashlib.sha256((request.headers.get("User-Agent", "") or "").encode()).hexdigest()[:16]
+
+
+def _is_premium(rec) -> bool:
+    p = (rec or {}).get("premium") or {}
+    if not p.get("active"):
+        return False
+    exp = p.get("expires")
+    return not exp or float(exp) > time.time()
+
+
+def _glory_cap(rec) -> int:
+    """0 = unlimited. Premium uses the admin-set limit, everyone else uses FREE_GLORY_CAP."""
+    if _is_premium(rec):
+        return int((rec.get("premium") or {}).get("glory_limit", 0) or 0)
+    return FREE_GLORY_CAP
+
+
+def _user_teams(username: str) -> list:
+    return [t for t in load_all_team_files() if str(t.get("owner") or "") == username]
+
+
+def _user_glory_gained(username: str) -> int:
+    """Glory gained by a user's squads since their baseline (same rule as api_teams)."""
+    total = 0
+    hist = _load_clan_history()
+    for t in _user_teams(username):
+        rec = hist.get(str(t.get("clan_id") or ""), {}) or {}
+        mg_map = rec.get("member_glory", {}) or {}
+        img_map = rec.get("initial_member_glory", {}) or {}
+        for a in t.get("accounts", []):
+            for k in (str(a.get("account_id") or ""), str(a.get("uid") or "")):
+                if k and k in mg_map:
+                    mg = int(mg_map.get(k) or 0)
+                    img = int(img_map.get(k) or 0)
+                    total += max(0, mg - img) if img > 0 else mg
+                    break
+    return total
+
+
+def _owner_stopped(team: dict) -> bool:
+    owner = str(team.get("owner") or "")
+    if not owner:
+        return False
+    return bool((load_users().get(owner) or {}).get("glory_stopped"))
+
+
+def _stop_team_bots(t: dict) -> int:
+    n = 0
+    for a in t.get("accounts", []):
+        u = str(a.get("uid") or "")
+        aid = str(a.get("account_id") or "")
+        resolved = bot_state._resolve_uid(u or aid)
+        for k in {u, aid, resolved, bot_state.game_to_auth_id.get(resolved)}:
+            if not k:
+                continue
+            try:
+                br_engine.cancel_matches_for_uid(k)
+            except Exception:
+                pass
+            if k in bot_state.account_workers:
+                try:
+                    bot_state.account_workers[k].cancel()
+                except Exception:
+                    pass
+                bot_state.account_workers.pop(k, None)
+        bot_state.update_status(resolved, "OFFLINE", 0)
+        n += 1
+    return n
+
+
+async def glory_cap_watcher():
+    """Stops every bot of a user who reached their glory cap; restarts them if the cap is lifted."""
+    while True:
+        try:
+            users = load_users()
+            changed = False
+            for name, rec in users.items():
+                if rec.get("is_admin"):
+                    continue
+                cap = _glory_cap(rec)
+                gained = _user_glory_gained(name)
+                over = cap > 0 and gained >= cap
+                if over and not rec.get("glory_stopped"):
+                    stopped = sum(_stop_team_bots(t) for t in _user_teams(name))
+                    rec["glory_stopped"] = True
+                    rec["glory_stopped_at"] = time.time()
+                    changed = True
+                    bot_state.log(f"[GLORY CAP] @{name} reached {gained}/{cap} glory - {stopped} bots offline", "warning")
+                elif not over and rec.get("glory_stopped"):
+                    for t in _user_teams(name):
+                        _restart_team_accounts(t)
+                    rec["glory_stopped"] = False
+                    changed = True
+                    bot_state.log(f"[GLORY CAP] @{name} cap lifted - squads restarted", "success")
+            if changed:
+                save_users(users)
+        except Exception as e:
+            bot_state.log(f"Glory watcher error: {e}", "error")
+        await asyncio.sleep(GLORY_WATCH_INTERVAL)
+
+
 # ==================== TEAMS STORAGE ====================
 def _next_unique_group_id(clan_id: str) -> str:
     base = str(clan_id).strip()
@@ -550,7 +678,7 @@ def _invalidate_teams_memo():
     _teams_memo_time = 0.0
 
 
-def save_team_file(clan_id: str, region: str, accounts: list, group_id: Optional[str] = None) -> str:
+def save_team_file(clan_id: str, region: str, accounts: list, group_id: Optional[str] = None, owner: Optional[str] = None) -> str:
     gid = str(group_id).strip() if group_id else _next_unique_group_id(str(clan_id))
     path = os.path.join(TEAMS_DIR, f"group_{gid}.json")
     data = {
@@ -560,6 +688,8 @@ def save_team_file(clan_id: str, region: str, accounts: list, group_id: Optional
         "created_at": time.time(),
         "accounts": accounts,
     }
+    if owner:
+        data["owner"] = str(owner)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2)
     _invalidate_teams_memo()
@@ -2275,7 +2405,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
             }
             for a in accounts
         ]
-        gid = save_team_file(clan_id, region, team_accounts)
+        gid = save_team_file(clan_id, region, team_accounts, owner=owner_username)
         _prog(f"[TEAM SAVED] Created Group {gid} ({len(accounts)} bots)")
 
         # Pre-seed session cache with active tokens and real session keys (only when JWT exists)
@@ -2710,15 +2840,31 @@ async def api_register(request):
     users = load_users()
     if u in users:
         return aiohttp.web.json_response({"ok": False, "error": "Username already exists"})
+    dev = _device_id(request) or uuid.uuid4().hex
+    fp = _clean_fp(body.get("fp"))
+    ua = _ua_hash(request)
+    used_cookie = sum(1 for v in users.values() if not v.get("is_admin") and v.get("device_id") == dev)
+    used_fp = sum(1 for v in users.values() if not v.get("is_admin") and fp and v.get("fp") == fp)
+    if used_cookie >= DEVICE_ACCOUNT_LIMIT or used_fp >= DEVICE_ACCOUNT_LIMIT:
+        return aiohttp.web.json_response({"ok": False, "error": "This device already has an account"})
+    ip = _client_ip(request)
     users[u] = {
         "password": _hash_password(p),
         "is_admin": False,
-        "credits": 20,
+        "credits": FIRST_SIGNUP_CREDITS,
         "guilds": [],
         "created": time.time(),
+        "device_id": dev,
+        "fp": fp,
+        "ua_hash": ua,
+        "reg_ip": ip,
+        "last_ip": ip,
+        "last_login": time.time(),
     }
     save_users(users)
-    return aiohttp.web.json_response({"ok": True})
+    resp = aiohttp.web.json_response({"ok": True})
+    resp.set_cookie(DEVICE_COOKIE, dev, max_age=86400 * 365 * 5, httponly=True, samesite="Lax")
+    return resp
 
 
 async def api_login(request):
@@ -2731,8 +2877,16 @@ async def api_login(request):
         return aiohttp.web.json_response({"ok": False, "error": "Invalid credentials"})
     tok = _make_session_token()
     _sessions[tok] = {"username": u, "is_admin": user_rec.get("is_admin", False)}
+    user_rec["last_ip"] = _client_ip(request)
+    user_rec["last_login"] = time.time()
+    fp = _clean_fp(body.get("fp"))
+    if fp:
+        user_rec["fp"] = fp
+    save_users(users)
     resp = aiohttp.web.json_response({"ok": True, "is_admin": user_rec.get("is_admin", False)})
     resp.set_cookie("session", tok, max_age=86400 * 7, httponly=True)
+    if not _device_id(request) and user_rec.get("device_id"):
+        resp.set_cookie(DEVICE_COOKIE, user_rec["device_id"], max_age=86400 * 365 * 5, httponly=True, samesite="Lax")
     return resp
 
 
@@ -2757,6 +2911,11 @@ async def api_me(request):
         "is_admin": s.get("is_admin", False),
         "credits": user_rec.get("credits", 0),
         "guilds": user_rec.get("guilds", []),
+        "premium": _is_premium(user_rec),
+        "premium_expires": (user_rec.get("premium") or {}).get("expires"),
+        "glory_limit": _glory_cap(user_rec),
+        "glory_gained": _user_glory_gained(s["username"]),
+        "glory_stopped": bool(user_rec.get("glory_stopped")),
     })
 
 
@@ -2793,6 +2952,10 @@ async def api_start_guild(request):
         return aiohttp.web.json_response({"ok": False, "error": "Another squad launch is already in progress. Wait a moment and retry."})
     users = load_users()
     u = users.get(s["username"])
+    if u:
+        cap = _glory_cap(u)
+        if cap > 0 and _user_glory_gained(s["username"]) >= cap:
+            return aiohttp.web.json_response({"ok": False, "error": f"Glory limit reached ({cap}). Subscription lene ke liye admin se contact karo."})
     if not u or u.get("credits", 0) < count:
         return aiohttp.web.json_response({"ok": False, "error": f"Insufficient credits (Need {count}, Have {u.get('credits', 0)})"})
     u["credits"] -= count
@@ -3589,12 +3752,79 @@ async def api_admin_users(request):
     s = _current_user(request)
     if not s or not s.get("is_admin"):
         return aiohttp.web.json_response({"ok": False, "error": "Unauthorized"})
-    out = [
-        {"username": k, "credits": v.get("credits", 0), "guilds": v.get("guilds", []), "created": v.get("created", 0)}
-        for k, v in load_users().items()
-    ]
+    all_users = load_users()
+    ip_count, dev_count, fp_count = {}, {}, {}
+    for v in all_users.values():
+        if v.get("is_admin"):
+            continue
+        if v.get("reg_ip"):
+            ip_count[v["reg_ip"]] = ip_count.get(v["reg_ip"], 0) + 1
+        if v.get("device_id"):
+            dev_count[v["device_id"]] = dev_count.get(v["device_id"], 0) + 1
+        if v.get("fp"):
+            fp_count[v["fp"]] = fp_count.get(v["fp"], 0) + 1
+    out = []
+    for k, v in all_users.items():
+        is_adm = bool(v.get("is_admin"))
+        ip = v.get("reg_ip") or ""
+        dv = v.get("device_id") or ""
+        out.append({
+            "username": k,
+            "credits": v.get("credits", 0),
+            "guilds": v.get("guilds", []),
+            "created": v.get("created", 0),
+            "is_admin": is_adm,
+            "reg_ip": ip,
+            "last_ip": v.get("last_ip") or "",
+            "last_login": v.get("last_login") or 0,
+            "device": dv[:8],
+            "ip_dup": ip_count.get(ip, 0) if ip else 0,
+            "dev_dup": dev_count.get(dv, 0) if dv else 0,
+            "fp_dup": fp_count.get(v.get("fp") or "", 0) if v.get("fp") else 0,
+            "ip_changed": bool(v.get("reg_ip") and v.get("last_ip") and v.get("reg_ip") != v.get("last_ip")),
+            "premium": _is_premium(v),
+            "premium_expires": (v.get("premium") or {}).get("expires"),
+            "glory_limit": 0 if is_adm else _glory_cap(v),
+            "glory_gained": 0 if is_adm else _user_glory_gained(k),
+            "glory_stopped": bool(v.get("glory_stopped")),
+        })
     out.sort(key=lambda x: x.get("created", 0), reverse=True)
     return aiohttp.web.json_response({"ok": True, "users": out})
+
+
+async def api_admin_premium(request):
+    s = _current_user(request)
+    if not s or not s.get("is_admin"):
+        return aiohttp.web.json_response({"ok": False, "error": "Unauthorized"})
+    body = await request.json()
+    username = str(body.get("username") or "").strip().lower()
+    action = str(body.get("action") or "grant").strip().lower()
+    users = load_users()
+    if username not in users or users[username].get("is_admin"):
+        return aiohttp.web.json_response({"ok": False, "error": "User not found"})
+    rec = users[username]
+    if action == "revoke":
+        rec["premium"] = {"active": False, "expires": None, "glory_limit": 0, "granted_at": None}
+    elif action == "grant":
+        days = int(body.get("days", 0) or 0)
+        glim = int(body.get("glory_limit", 0) or 0)
+        if days < 0 or glim < 0:
+            return aiohttp.web.json_response({"ok": False, "error": "days and glory_limit must be 0 or more"})
+        rec["premium"] = {
+            "active": True,
+            "expires": (time.time() + days * 86400) if days > 0 else None,
+            "glory_limit": glim,
+            "granted_at": time.time(),
+        }
+    else:
+        return aiohttp.web.json_response({"ok": False, "error": "Invalid action"})
+    save_users(users)
+    return aiohttp.web.json_response({
+        "ok": True,
+        "premium": _is_premium(rec),
+        "premium_expires": rec["premium"].get("expires"),
+        "glory_limit": _glory_cap(rec),
+    })
 
 
 async def api_admin_add_credits(request):
@@ -3714,7 +3944,7 @@ async def api_admin_user_action(request):
             return aiohttp.web.json_response({"ok": False, "error": "Password must be at least 4 characters"})
         if username in users:
             return aiohttp.web.json_response({"ok": False, "error": "Username already exists"})
-        users[username] = {"password": _hash_password(pw), "credits": cr, "created": time.time(), "guilds": [], "is_admin": False}
+        users[username] = {"password": _hash_password(pw), "credits": cr, "created": time.time(), "guilds": [], "is_admin": False, "reg_ip": _client_ip(request), "last_ip": _client_ip(request)}
         save_users(users)
         return aiohttp.web.json_response({"ok": True, "username": username, "credits": cr})
     if username not in users:
@@ -3888,6 +4118,7 @@ def create_web_app() -> aiohttp.web.Application:
     app.router.add_get("/api/admin/users", api_admin_users)
     app.router.add_post("/api/admin/user/action", api_admin_user_action)
     app.router.add_post("/api/admin/credits/add", api_admin_add_credits)
+    app.router.add_post("/api/admin/user/premium", api_admin_premium)
     app.router.add_get("/api/admin/notices", api_admin_notices)
     app.router.add_post("/api/admin/notice/create", api_admin_notice_create)
     app.router.add_post("/api/admin/notice/dismiss", api_admin_notice_dismiss)
@@ -3913,6 +4144,7 @@ async def main():
     await runner.setup()
     site = aiohttp.web.TCPSite(runner, WEB_HOST, WEB_PORT)
     await site.start()
+    asyncio.create_task(glory_cap_watcher())
 
     print_success(f"NEP BR Rank Glory Web Server Online -> http://localhost:{WEB_PORT}")
     print_info(f"User Portal      : http://localhost:{WEB_PORT}/")
@@ -3925,6 +4157,8 @@ async def main():
     if existing_teams:
         print_info(f"Auto-loading {len(existing_teams)} active squad teams from {TEAMS_DIR}...")
         for team in existing_teams:
+            if _owner_stopped(team):
+                continue
             gid = team.get("group_id", "default")
             reg = team.get("region", "BD")
             clan = team.get("clan_id", "")
